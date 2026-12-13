@@ -8,9 +8,14 @@
  * creds/feed/reply/settings surfaces are added by later tasks.
  */
 import { contextBridge, ipcRenderer } from 'electron';
-import type { WidgetCorner, WidgetEdge } from '../shared/types';
+import type { CredentialsInput, CredsSaveResult, CredsStatus, WidgetCorner, WidgetEdge } from '../shared/types';
 
 const api = {
+  creds: {
+    /** Redacted status for routing the panel — never returns the tokens. */
+    status: (): Promise<CredsStatus> => ipcRenderer.invoke('creds:status'),
+    set: (input: CredentialsInput): Promise<CredsSaveResult> => ipcRenderer.invoke('creds:set', input),
+  },
   panel: {
     toggle: (): Promise<void> => ipcRenderer.invoke('panel:toggle'),
     close: (): Promise<void> => ipcRenderer.invoke('panel:close'),

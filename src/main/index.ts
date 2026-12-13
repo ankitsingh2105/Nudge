@@ -16,7 +16,8 @@ import {
   setEdge,
 } from './widget-window';
 import { closePanel, createPanelWindow, getPanel, onPanelHidden, togglePanel } from './panel-window';
-import type { WidgetEdge } from '../shared/types';
+import { credsStatus, saveCredentials } from './creds';
+import type { CredentialsInput, CredsSaveResult, WidgetEdge } from '../shared/types';
 
 // A single instance only: a second launch should focus the first, not run twice.
 if (!app.requestSingleInstanceLock()) {
@@ -77,6 +78,12 @@ function refreshTrayMenu(): void {
 }
 
 function registerIpc(): void {
+  ipcMain.handle('creds:status', () => credsStatus());
+  ipcMain.handle('creds:set', (_e, input: CredentialsInput): CredsSaveResult => {
+    const result = saveCredentials(input);
+    return result.ok ? { ok: true } : { ok: false, missing: result.missing };
+  });
+
   ipcMain.handle('panel:toggle', () => togglePanel());
   ipcMain.handle('panel:close', () => closePanel());
 

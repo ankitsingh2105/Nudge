@@ -37,3 +37,42 @@ export function cornerFor(edge: WidgetEdge, offsetRatio: number): WidgetCorner {
 
 /** How large the badge is drawn; the window grows with it (see config.ts). */
 export type BadgeSize = 'small' | 'medium' | 'large';
+
+/**
+ * The private-inbox session credentials ClickUp's web app uses. Unlike the
+ * long-lived `pk_` token, these expire and have to be re-grabbed from a logged
+ * -in browser — the reference CLI uses exactly this shape.
+ */
+export interface ClickupInboxCreds {
+  workspaceId: string;
+  authorization: string;
+  csrf: string;
+  sessionId: string;
+}
+
+/**
+ * Everything Pulse needs to read and reply. `clickupInbox` is optional: without
+ * it, ClickUp mentions are disabled but assigned tasks and all replies still
+ * work (they use the stable `pk_` token).
+ */
+export interface Credentials {
+  slackToken: string;
+  clickupToken: string;
+  clickupInbox: ClickupInboxCreds | null;
+}
+
+/** The loose shape the setup form collects, before validation. */
+export interface CredentialsInput {
+  slackToken?: string;
+  clickupToken?: string;
+  clickupInbox?: Partial<ClickupInboxCreds> | null;
+}
+
+/** Result of a save attempt, as returned to the renderer (never the tokens). */
+export type CredsSaveResult = { ok: true } | { ok: false; missing: string[] };
+
+/** A redacted credential status for the renderer. */
+export interface CredsStatus {
+  configured: boolean;
+  inboxConfigured: boolean;
+}

@@ -1,0 +1,41 @@
+/**
+ * Credential validation — pure, no Electron. Lives in shared/ so both the
+ * main-process store (creds.ts) and the unit tests can use it without pulling
+ * in safeStorage. The two tokens are required; the inbox block is all-or-
+ * nothing and optional.
+ */
+import type { Credentials, ClickupInboxCreds, CredentialsInput } from './types';
+
+export type ValidateResult =
+  | { ok: true; value: Credentials }
+  | { ok: false; missing: string[] };
+
+function clean(value: string | undefined): string {
+  return (value ?? '').trim();
+}
+
+/** Returns the inbox block only when all four session fields are present. */
+function normalizeInbox(inbox: Partial<ClickupInboxCreds> | null | undefined): ClickupInboxCreds | null {
+  if (!inbox) return null;
+  const workspaceId = clean(inbox.workspaceId);
+  const authorization = clean(inbox.authorization);
+  const csrf = clean(inbox.csrf);
+  const sessionId = clean(inbox.sessionId);
+  if (!workspaceId || !authorization || !csrf || !sessionId) return null;
+  return { workspaceId, authorization, csrf, sessionId };
+}
+
+export function validateCredentials(input: CredentialsInput): ValidateResult {
+  const slackToken = clean(input.slackToken);
+  const clickupToken = clean(input.clickupToken);
+
+  const missing: string[] = [];
+  if (!slackToken) missing.push('slackToken');
+  if (!clickupToken) missing.push('clickupToken');
+  if (missing.length > 0) return { ok: false, missing };
+
+  return {
+    ok: true,
+    value: { slackToken, clickupToken, clickupInbox: normalizeInbox(input.clickupInbox) },
+  };
+}

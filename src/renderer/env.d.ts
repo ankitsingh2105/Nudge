@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import type { WidgetCorner, WidgetEdge } from '../shared/types';
+import type { CredentialsInput, CredsSaveResult, CredsStatus, WidgetCorner, WidgetEdge } from '../shared/types';
 
 /**
  * The renderer-facing shape of `window.pulse`, kept structural rather than
@@ -8,6 +8,10 @@ import type { WidgetCorner, WidgetEdge } from '../shared/types';
  * tasks widen this as the bridge grows (creds, feed, reply, settings).
  */
 export interface PulseApi {
+  creds: {
+    status: () => Promise<CredsStatus>;
+    set: (input: CredentialsInput) => Promise<CredsSaveResult>;
+  };
   panel: {
     toggle: () => Promise<void>;
     close: () => Promise<void>;
