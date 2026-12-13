@@ -5,10 +5,10 @@
  */
 import { useState } from 'react';
 
-export function Setup({ onSaved }: { onSaved: () => void }) {
+export function Setup({ onSaved, initialInboxOpen = false }: { onSaved: () => void; initialInboxOpen?: boolean }) {
   const [slackToken, setSlackToken] = useState('');
   const [clickupToken, setClickupToken] = useState('');
-  const [inboxOpen, setInboxOpen] = useState(false);
+  const [inboxOpen, setInboxOpen] = useState(initialInboxOpen);
   const [workspaceId, setWorkspaceId] = useState('');
   const [authorization, setAuthorization] = useState('');
   const [csrf, setCsrf] = useState('');
