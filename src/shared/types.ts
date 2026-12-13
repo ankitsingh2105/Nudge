@@ -98,6 +98,23 @@ export interface CredentialsInput {
 /** Result of a save attempt, as returned to the renderer (never the tokens). */
 export type CredsSaveResult = { ok: true } | { ok: false; missing: string[] };
 
+/** Result of posting a reply. */
+export type ReplyResult = { ok: true } | { ok: false; error: string };
+
+/** Which sources need their credentials refreshed. */
+export interface ReauthState {
+  inbox: boolean;
+  slack: boolean;
+}
+
+/** Per-machine app settings. */
+export interface AppSettings {
+  pollSeconds: number;
+  sound: boolean;
+  ringOnAlert: boolean;
+  osNotification: boolean;
+}
+
 /** A redacted credential status for the renderer. */
 export interface CredsStatus {
   configured: boolean;

@@ -12,12 +12,24 @@ import {
   createWidgetWindow,
   endDrag,
   getWidget,
+  sendToWidget,
   setClickThrough,
   setEdge,
 } from './widget-window';
 import { closePanel, createPanelWindow, getPanel, onPanelHidden, togglePanel } from './panel-window';
-import { credsStatus, saveCredentials } from './creds';
-import type { CredentialsInput, CredsSaveResult, WidgetEdge } from '../shared/types';
+import { credsStatus, loadCredentials, saveCredentials } from './creds';
+import { getLastFeed, onNotifs, pollNow, restartPollLoop, startPollLoop } from './poller';
+import { getSettings, setSettings } from './settings';
+import { postSlackReply } from './slack';
+import { postClickupComment } from './clickup';
+import type {
+  AppSettings,
+  CredentialsInput,
+  CredsSaveResult,
+  ReplyResult,
+  ReplyTarget,
+  WidgetEdge,
+} from '../shared/types';
 
 // A single instance only: a second launch should focus the first, not run twice.
 if (!app.requestSingleInstanceLock()) {
@@ -81,7 +93,35 @@ function registerIpc(): void {
   ipcMain.handle('creds:status', () => credsStatus());
   ipcMain.handle('creds:set', (_e, input: CredentialsInput): CredsSaveResult => {
     const result = saveCredentials(input);
-    return result.ok ? { ok: true } : { ok: false, missing: result.missing };
+    if (!result.ok) return { ok: false, missing: result.missing };
+    // New credentials: re-resolve identities and start polling immediately.
+    restartPollLoop();
+    return { ok: true };
+  });
+
+  ipcMain.handle('feed:list', () => getLastFeed());
+  ipcMain.handle('feed:pollNow', async () => {
+    await pollNow();
+    return getLastFeed();
+  });
+  ipcMain.handle('feed:reply', async (_e, target: ReplyTarget, text: string): Promise<ReplyResult> => {
+    const creds = loadCredentials();
+    if (creds === null) return { ok: false, error: 'Not configured' };
+    try {
+      if (target.kind === 'slack') await postSlackReply(creds.slackToken, target, text);
+      else await postClickupComment(creds.clickupToken, target, text);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : 'Reply failed' };
+    }
+  });
+
+  ipcMain.handle('settings:get', () => getSettings());
+  ipcMain.handle('settings:set', (_e, patch: Partial<AppSettings>): AppSettings => {
+    const next = setSettings(patch);
+    sendToWidget('widget:settings', next);
+    restartPollLoop(); // picks up a new poll interval
+    return next;
   });
 
   ipcMain.handle('panel:toggle', () => togglePanel());
@@ -104,6 +144,18 @@ app.whenReady().then(() => {
   createWidgetWindow();
   buildTray();
   applyClickThrough();
+
+  // The single transport seam: every poll funnels through here. A WebSocket
+  // could replace the timer without touching this.
+  onNotifs((fresh, unread, reauth) => {
+    sendToWidget('widget:count', unread);
+    getPanel()?.webContents.send('panel:refresh');
+    if (reauth.inbox || reauth.slack) getPanel()?.webContents.send('panel:reauth', reauth);
+    if (fresh.length > 0) sendToWidget('widget:alert');
+  });
+
+  // Start polling (no-op each tick until credentials exist).
+  startPollLoop();
 
   // The panel can be shown before the widget decides it is hovered, so track
   // its open/closed state for the click-through calculation.

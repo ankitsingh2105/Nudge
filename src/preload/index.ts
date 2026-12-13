@@ -3,12 +3,20 @@
  * stays on and nothing from Node is exposed — the renderers get this explicit,
  * typed surface and nothing else. The panel renders Slack/ClickUp text, which
  * is untrusted, so this boundary matters.
- *
- * Task 1 exposes only the shell surface (panel toggle + widget signals). The
- * creds/feed/reply/settings surfaces are added by later tasks.
  */
 import { contextBridge, ipcRenderer } from 'electron';
-import type { CredentialsInput, CredsSaveResult, CredsStatus, WidgetCorner, WidgetEdge } from '../shared/types';
+import type {
+  AppSettings,
+  CredentialsInput,
+  CredsSaveResult,
+  CredsStatus,
+  Notification,
+  ReauthState,
+  ReplyResult,
+  ReplyTarget,
+  WidgetCorner,
+  WidgetEdge,
+} from '../shared/types';
 
 const api = {
   creds: {
@@ -16,11 +24,24 @@ const api = {
     status: (): Promise<CredsStatus> => ipcRenderer.invoke('creds:status'),
     set: (input: CredentialsInput): Promise<CredsSaveResult> => ipcRenderer.invoke('creds:set', input),
   },
+  feed: {
+    list: (): Promise<Notification[]> => ipcRenderer.invoke('feed:list'),
+    pollNow: (): Promise<Notification[]> => ipcRenderer.invoke('feed:pollNow'),
+  },
+  reply: (target: ReplyTarget, text: string): Promise<ReplyResult> =>
+    ipcRenderer.invoke('feed:reply', target, text),
+  settings: {
+    get: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
+    set: (patch: Partial<AppSettings>): Promise<AppSettings> => ipcRenderer.invoke('settings:set', patch),
+  },
   panel: {
     toggle: (): Promise<void> => ipcRenderer.invoke('panel:toggle'),
     close: (): Promise<void> => ipcRenderer.invoke('panel:close'),
     onRefresh: (fn: () => void): void => {
       ipcRenderer.on('panel:refresh', () => fn());
+    },
+    onReauth: (fn: (state: ReauthState) => void): void => {
+      ipcRenderer.on('panel:reauth', (_e, state: ReauthState) => fn(state));
     },
   },
   widget: {
@@ -44,6 +65,9 @@ const api = {
     },
     onBadgeSize: (fn: (px: number) => void): void => {
       ipcRenderer.on('widget:badgeSize', (_e, px: number) => fn(px));
+    },
+    onSettings: (fn: (settings: AppSettings) => void): void => {
+      ipcRenderer.on('widget:settings', (_e, settings: AppSettings) => fn(settings));
     },
   },
 };

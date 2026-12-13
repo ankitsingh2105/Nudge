@@ -1,13 +1,9 @@
 /** Per-machine app settings, stored as JSON in userData. */
 import { JsonStore } from './store';
 import { POLL_SECONDS_DEFAULT } from '../shared/config';
+import type { AppSettings } from '../shared/types';
 
-export interface AppSettings {
-  pollSeconds: number;
-  sound: boolean;
-  ringOnAlert: boolean;
-  osNotification: boolean;
-}
+export type { AppSettings };
 
 export const DEFAULT_SETTINGS: AppSettings = {
   pollSeconds: POLL_SECONDS_DEFAULT,

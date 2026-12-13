@@ -35,6 +35,13 @@ export function onNotifs(fn: NotifsListener): void {
 
 let timer: NodeJS.Timeout | null = null;
 
+// The most recent merged feed, so the panel can ask for it on open without
+// waiting for the next tick.
+let lastAll: Notification[] = [];
+export function getLastFeed(): Notification[] {
+  return lastAll;
+}
+
 // Resolved identities, cached until the credentials change.
 let slackSelf: SlackSelf | null = null;
 let clickupSelfId: string | null = null;
@@ -85,6 +92,7 @@ async function tick(): Promise<void> {
   }
   await ensureIdentities(creds);
   const result = await pollOnce(buildSources(creds), markStore);
+  lastAll = result.all;
   announce(result.fresh);
   listener?.(result.fresh, result.unread, result.reauth);
 }
