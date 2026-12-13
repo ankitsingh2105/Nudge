@@ -8,7 +8,7 @@
  * handler also calls restartPollLoop for an immediate effect).
  */
 import { Notification as ElectronNotification } from 'electron';
-import { pollOnce } from './poller-core';
+import { pollOnce, shouldResolveIdentities } from './poller-core';
 import type { PollSources, PollStore, PollResult } from './poller-core';
 import { loadCredentials } from './creds';
 import { fetchSlackNotifications, resolveSlackSelf } from './slack';
@@ -49,20 +49,32 @@ let resolvedFor: string | null = null;
 
 async function ensureIdentities(creds: Credentials): Promise<void> {
   const fingerprint = `${creds.slackToken}|${creds.clickupToken}`;
-  if (resolvedFor === fingerprint) return;
-  slackSelf = null;
-  clickupSelfId = null;
-  try {
-    slackSelf = await resolveSlackSelf(creds.slackToken);
-  } catch {
+  if (!shouldResolveIdentities(resolvedFor, fingerprint, slackSelf !== null, clickupSelfId !== null)) return;
+
+  // The credentials changed: drop stale identities before re-resolving.
+  if (resolvedFor !== fingerprint) {
     slackSelf = null;
-  }
-  try {
-    clickupSelfId = await resolveClickupSelfId(creds.clickupToken);
-  } catch {
     clickupSelfId = null;
+    resolvedFor = null;
   }
-  resolvedFor = fingerprint;
+  // Resolve only what is still missing (a transient failure leaves it null and
+  // retries next tick; a success is cached below).
+  if (slackSelf === null) {
+    try {
+      slackSelf = await resolveSlackSelf(creds.slackToken);
+    } catch {
+      slackSelf = null;
+    }
+  }
+  if (clickupSelfId === null) {
+    try {
+      clickupSelfId = await resolveClickupSelfId(creds.clickupToken);
+    } catch {
+      clickupSelfId = null;
+    }
+  }
+  // Cache only on full success, so a failed resolve is retried, not frozen.
+  if (slackSelf !== null && clickupSelfId !== null) resolvedFor = fingerprint;
 }
 
 function buildSources(creds: Credentials): PollSources {

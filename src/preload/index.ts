@@ -7,6 +7,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type {
   AppSettings,
+  ClickupInboxCreds,
   CredentialsInput,
   CredsSaveResult,
   CredsStatus,
@@ -23,6 +24,9 @@ const api = {
     /** Redacted status for routing the panel — never returns the tokens. */
     status: (): Promise<CredsStatus> => ipcRenderer.invoke('creds:status'),
     set: (input: CredentialsInput): Promise<CredsSaveResult> => ipcRenderer.invoke('creds:set', input),
+    /** Re-auth path: update only the ClickUp inbox session block. */
+    setInbox: (inbox: Partial<ClickupInboxCreds>): Promise<CredsSaveResult> =>
+      ipcRenderer.invoke('creds:setInbox', inbox),
   },
   feed: {
     list: (): Promise<Notification[]> => ipcRenderer.invoke('feed:list'),

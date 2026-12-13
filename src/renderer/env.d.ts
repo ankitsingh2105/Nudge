@@ -2,6 +2,7 @@
 
 import type {
   AppSettings,
+  ClickupInboxCreds,
   CredentialsInput,
   CredsSaveResult,
   CredsStatus,
@@ -21,6 +22,7 @@ export interface PulseApi {
   creds: {
     status: () => Promise<CredsStatus>;
     set: (input: CredentialsInput) => Promise<CredsSaveResult>;
+    setInbox: (inbox: Partial<ClickupInboxCreds>) => Promise<CredsSaveResult>;
   };
   feed: {
     list: () => Promise<Notification[]>;

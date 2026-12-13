@@ -17,7 +17,7 @@ export function App() {
   const [feed, setFeed] = useState<Notification[]>([]);
   const [reauth, setReauth] = useState<ReauthState>(NO_REAUTH);
   const [showSettings, setShowSettings] = useState(false);
-  const [inboxFocus, setInboxFocus] = useState(false);
+  const [setupMode, setSetupMode] = useState<'full' | 'inbox'>('full');
 
   const loadFeed = useCallback(() => {
     void window.pulse.feed.list().then(setFeed);
@@ -43,10 +43,10 @@ export function App() {
         <header className="pulse-titlebar">Pulse</header>
         <main className="pulse-body">
           <Setup
-            initialInboxOpen={inboxFocus}
+            mode={setupMode}
             onSaved={() => {
               setReauth(NO_REAUTH);
-              setInboxFocus(false);
+              setSetupMode('full');
               refresh();
               loadFeed();
             }}
@@ -89,7 +89,9 @@ export function App() {
                   type="button"
                   className="pulse-banner__action"
                   onClick={() => {
-                    setInboxFocus(reauth.inbox);
+                    // Inbox-only expiry → inbox-only form; a Slack failure needs
+                    // the full form (the Slack token can't be patched alone).
+                    setSetupMode(reauth.inbox && !reauth.slack ? 'inbox' : 'full');
                     setRoute('setup');
                   }}
                 >

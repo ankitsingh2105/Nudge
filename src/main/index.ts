@@ -17,13 +17,14 @@ import {
   setEdge,
 } from './widget-window';
 import { closePanel, createPanelWindow, getPanel, onPanelHidden, togglePanel } from './panel-window';
-import { credsStatus, loadCredentials, saveCredentials } from './creds';
+import { credsStatus, loadCredentials, saveCredentials, updateInboxCreds } from './creds';
 import { getLastFeed, onNotifs, pollNow, restartPollLoop, startPollLoop } from './poller';
 import { getSettings, setSettings } from './settings';
 import { postSlackReply } from './slack';
 import { postClickupComment } from './clickup';
 import type {
   AppSettings,
+  ClickupInboxCreds,
   CredentialsInput,
   CredsSaveResult,
   ReplyResult,
@@ -110,6 +111,11 @@ function registerIpc(): void {
     restartPollLoop();
     return { ok: true };
   });
+  ipcMain.handle('creds:setInbox', (_e, inbox: Partial<ClickupInboxCreds>): CredsSaveResult => {
+    const result = updateInboxCreds(inbox);
+    if (result.ok) restartPollLoop();
+    return result;
+  });
 
   ipcMain.handle('feed:list', () => getLastFeed());
   ipcMain.handle('feed:pollNow', async () => {
@@ -165,7 +171,9 @@ app.whenReady().then(() => {
   onNotifs((fresh, unread, reauth) => {
     sendToWidget('widget:count', unread);
     getPanel()?.webContents.send('panel:refresh');
-    if (reauth.inbox || reauth.slack) getPanel()?.webContents.send('panel:reauth', reauth);
+    // Send the reauth state every poll (including all-false) so a transient
+    // 401 that recovers clears the banner instead of leaving it stuck up.
+    getPanel()?.webContents.send('panel:reauth', reauth);
     if (fresh.length > 0) sendToWidget('widget:alert');
   });
 

@@ -25,6 +25,23 @@ function normalizeInbox(inbox: Partial<ClickupInboxCreds> | null | undefined): C
   return { workspaceId, authorization, csrf, sessionId };
 }
 
+export type InboxValidateResult =
+  | { ok: true; value: ClickupInboxCreds }
+  | { ok: false; missing: string[] };
+
+/** Validates a complete inbox block for the inbox-only re-auth flow. */
+export function validateInboxComplete(inbox: Partial<ClickupInboxCreds>): InboxValidateResult {
+  const value: ClickupInboxCreds = {
+    workspaceId: clean(inbox.workspaceId),
+    authorization: clean(inbox.authorization),
+    csrf: clean(inbox.csrf),
+    sessionId: clean(inbox.sessionId),
+  };
+  const missing = (Object.keys(value) as (keyof ClickupInboxCreds)[]).filter((k) => !value[k]);
+  if (missing.length > 0) return { ok: false, missing };
+  return { ok: true, value };
+}
+
 export function validateCredentials(input: CredentialsInput): ValidateResult {
   const slackToken = clean(input.slackToken);
   const clickupToken = clean(input.clickupToken);

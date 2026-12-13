@@ -10,8 +10,8 @@
  */
 import { safeStorage } from 'electron';
 import { JsonStore } from './store';
-import { validateCredentials } from '../shared/creds-core';
-import type { Credentials } from '../shared/types';
+import { validateCredentials, validateInboxComplete } from '../shared/creds-core';
+import type { ClickupInboxCreds, Credentials, CredsSaveResult } from '../shared/types';
 
 interface Persisted extends Record<string, unknown> {
   /** base64 of the safeStorage-encrypted Credentials JSON. */
@@ -42,6 +42,21 @@ export function saveCredentials(input: Parameters<typeof validateCredentials>[0]
   if (!result.ok) return result;
   getStore().set('creds', encode(JSON.stringify(result.value)));
   return result;
+}
+
+/**
+ * Updates only the ClickUp inbox session block, keeping the existing primary
+ * tokens. This is the re-auth path: when the inbox session expires, the user
+ * re-pastes the four session fields without re-entering their Slack/ClickUp
+ * tokens.
+ */
+export function updateInboxCreds(inbox: Partial<ClickupInboxCreds>): CredsSaveResult {
+  const existing = loadCredentials();
+  if (existing === null) return { ok: false, missing: ['slackToken', 'clickupToken'] };
+  const result = validateInboxComplete(inbox);
+  if (!result.ok) return { ok: false, missing: result.missing };
+  getStore().set('creds', encode(JSON.stringify({ ...existing, clickupInbox: result.value })));
+  return { ok: true };
 }
 
 export function loadCredentials(): Credentials | null {

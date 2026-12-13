@@ -39,6 +39,21 @@ async function safeAssigned(fn: () => Promise<Notification[]>): Promise<Notifica
   }
 }
 
+/**
+ * Whether the poller should (re)resolve the Slack/ClickUp identities this tick.
+ * It caches a result only once BOTH identities actually resolved, so a
+ * transient failure at launch (offline, a DNS blip, a one-off 5xx) is retried
+ * on the next tick instead of being cached as "null forever".
+ */
+export function shouldResolveIdentities(
+  resolvedFor: string | null,
+  fingerprint: string,
+  hasSlack: boolean,
+  hasClickup: boolean,
+): boolean {
+  return resolvedFor !== fingerprint || !hasSlack || !hasClickup;
+}
+
 export async function pollOnce(sources: PollSources, store: PollStore): Promise<PollResult> {
   let slackItems: Notification[] = [];
   let slackReauth = false;

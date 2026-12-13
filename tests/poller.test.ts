@@ -45,3 +45,19 @@ describe('pollOnce', () => {
     expect(saved).toEqual({ slack: 500, clickup_mention: null, clickup_assigned: 300 });
   });
 });
+
+import { shouldResolveIdentities } from '../src/main/poller-core';
+
+describe('shouldResolveIdentities (fix 1: do not cache a failed resolve)', () => {
+  test('skips re-resolving only when cached AND both identities are present', () => {
+    expect(shouldResolveIdentities('fpA', 'fpA', true, true)).toBe(false);
+  });
+  test('re-resolves when a prior resolve failed even though the fingerprint matches', () => {
+    expect(shouldResolveIdentities('fpA', 'fpA', false, true)).toBe(true);
+    expect(shouldResolveIdentities('fpA', 'fpA', true, false)).toBe(true);
+  });
+  test('re-resolves when the credentials changed', () => {
+    expect(shouldResolveIdentities('fpOld', 'fpNew', true, true)).toBe(true);
+    expect(shouldResolveIdentities(null, 'fpA', false, false)).toBe(true);
+  });
+});

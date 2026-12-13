@@ -58,3 +58,17 @@ describe('validateCredentials', () => {
     expect(result).toEqual({ ok: false, missing: ['clickupToken'] });
   });
 });
+
+import { validateInboxComplete } from '../src/shared/creds-core';
+
+describe('validateInboxComplete (fix 2: inbox-only re-auth)', () => {
+  test('accepts a fully-filled inbox block', () => {
+    expect(
+      validateInboxComplete({ workspaceId: '42', authorization: 'Bearer x', csrf: 'c', sessionId: 's' }),
+    ).toEqual({ ok: true, value: { workspaceId: '42', authorization: 'Bearer x', csrf: 'c', sessionId: 's' } });
+  });
+  test('lists the empty inbox fields when incomplete', () => {
+    const r = validateInboxComplete({ workspaceId: '42', authorization: '', csrf: 'c', sessionId: '' });
+    expect(r).toEqual({ ok: false, missing: ['authorization', 'sessionId'] });
+  });
+});
