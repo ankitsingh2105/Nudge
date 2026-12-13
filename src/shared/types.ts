@@ -6,6 +6,33 @@
  * the two windows need.
  */
 
+/** Which of the three feeds a notification came from. */
+export type NotifSource = 'slack' | 'clickup_mention' | 'clickup_assigned';
+
+export const NOTIF_SOURCES: NotifSource[] = ['slack', 'clickup_mention', 'clickup_assigned'];
+
+/** Where a reply to a notification goes. */
+export type ReplyTarget =
+  | { kind: 'slack'; channel: string; threadTs: string }
+  | { kind: 'clickup'; taskId: string };
+
+/** A single item in the feed, normalized across Slack and ClickUp. */
+export interface Notification {
+  id: string;
+  source: NotifSource;
+  title: string;
+  preview: string;
+  author: string;
+  /** When it happened, Unix milliseconds. Drives ordering and the high-water mark. */
+  tsMs: number;
+  /** Where "Open in Slack/ClickUp" goes. */
+  openUrl: string;
+  reply: ReplyTarget;
+}
+
+/** Per-source high-water marks: the newest tsMs already announced, or null. */
+export type HighWaterMarks = Record<NotifSource, number | null>;
+
 /** Which screen edge the widget is parked against. */
 export type WidgetEdge = 'left' | 'right' | 'top' | 'bottom';
 
