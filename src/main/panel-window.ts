@@ -1,0 +1,142 @@
+/**
+ * The panel: setup when there are no credentials, the feed otherwise. A
+ * frameless window positioned next to the widget so it reads as having opened
+ * from it. Adapted from digistay-desktop; only the external-link helper differs.
+ */
+import { BrowserWindow, screen } from 'electron';
+import { openExternally } from './external';
+import { join } from 'node:path';
+import { getBadgeBounds } from './widget-window';
+
+let panel: BrowserWindow | null = null;
+const PANEL_W = 390;
+const PANEL_H = 580;
+
+function panelSize(area: { width: number; height: number }): { width: number; height: number } {
+  return {
+    width: Math.min(PANEL_W, Math.max(300, Math.round(area.width * 0.9))),
+    height: Math.min(PANEL_H, Math.max(360, Math.round(area.height * 0.72))),
+  };
+}
+
+export function getPanel(): BrowserWindow | null {
+  return panel !== null && !panel.isDestroyed() ? panel : null;
+}
+
+export function togglePanel(): void {
+  if (getPanel() !== null && panel !== null) {
+    if (panel.isVisible()) {
+      panel.hide();
+    } else {
+      positionNextToWidget();
+      joinCurrentSpace();
+      panel.show();
+      markShown();
+      panel.focus();
+    }
+    return;
+  }
+  createPanelWindow();
+}
+
+/** Re-join the panel to the CURRENT Space every time it is shown (macOS). */
+function joinCurrentSpace(): void {
+  if (process.platform === 'win32') return;
+  getPanel()?.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+}
+
+function markShown(): void {
+  shownAt = Date.now();
+}
+
+/** How long after showing a blur is noise rather than a dismissal. */
+const BLUR_GRACE_MS = 400;
+let shownAt = 0;
+const PANEL_GAP = 10;
+
+/** Opens the panel beside the BADGE, not beside the badge's oversized window. */
+function positionNextToWidget(): void {
+  const badge = getBadgeBounds();
+  if (panel === null || badge === null) return;
+
+  const area = screen.getDisplayMatching(badge).workArea;
+  const { width, height } = panelSize(area);
+
+  const left = badge.x - width - PANEL_GAP;
+  const x = left > area.x ? left : badge.x + badge.width + PANEL_GAP;
+
+  const below = badge.y;
+  const above = badge.y + badge.height - height;
+  const y = below + height <= area.y + area.height ? below : above;
+
+  panel.setBounds({
+    x: Math.round(Math.max(area.x, Math.min(x, area.x + area.width - width))),
+    y: Math.round(Math.max(area.y, Math.min(y, area.y + area.height - height))),
+    width,
+    height,
+  });
+}
+
+export function createPanelWindow(): BrowserWindow {
+  panel = new BrowserWindow({
+    width: PANEL_W,
+    height: PANEL_H,
+    frame: false,
+    resizable: false,
+    show: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: false },
+  });
+
+  panel.on('closed', () => {
+    panel = null;
+  });
+  if (process.platform !== 'win32') {
+    panel.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  }
+  panel.webContents.setWindowOpenHandler(({ url }) => {
+    openExternally(url);
+    return { action: 'deny' };
+  });
+  panel.on('close', (event) => {
+    if (panel && !panel.isDestroyed()) {
+      event.preventDefault();
+      panel.hide();
+    }
+  });
+  panel.on('blur', () => {
+    if (Date.now() - shownAt < BLUR_GRACE_MS) return;
+    getPanel()?.hide();
+  });
+  panel.on('hide', () => onHidden?.());
+
+  const devUrl = process.env.ELECTRON_RENDERER_URL;
+  if (devUrl) {
+    void panel.loadURL(`${devUrl}/panel/index.html`);
+  } else {
+    void panel.loadFile(join(__dirname, '../renderer/panel/index.html'));
+  }
+
+  const reveal = (): void => {
+    if (panel === null || panel.isDestroyed() || panel.isVisible()) return;
+    positionNextToWidget();
+    joinCurrentSpace();
+    panel.show();
+    markShown();
+    panel.focus();
+  };
+  panel.webContents.once('did-finish-load', reveal);
+  panel.once('ready-to-show', reveal);
+  return panel;
+}
+
+let onHidden: (() => void) | null = null;
+
+export function onPanelHidden(fn: () => void): void {
+  onHidden = fn;
+}
+
+export function closePanel(): void {
+  getPanel()?.hide();
+}

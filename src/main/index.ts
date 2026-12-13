@@ -1,0 +1,132 @@
+/**
+ * Main entry: a menu-bar-only app (no Dock icon). It owns the tray, the two
+ * windows, and the IPC surface the renderers talk through.
+ *
+ * Task 1 wires the shell only — tray + windows + panel toggle + widget
+ * click-through and drag. The poll loop, credentials, feed and reply handlers
+ * are added by later tasks.
+ */
+import { app, ipcMain, Menu, nativeImage, Tray } from 'electron';
+import {
+  beginDrag,
+  createWidgetWindow,
+  endDrag,
+  getWidget,
+  setClickThrough,
+  setEdge,
+} from './widget-window';
+import { closePanel, createPanelWindow, getPanel, onPanelHidden, togglePanel } from './panel-window';
+import type { WidgetEdge } from '../shared/types';
+
+// A single instance only: a second launch should focus the first, not run twice.
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+}
+
+// No Dock icon — Pulse lives in the menu bar. LSUIElement in the packaged
+// Info.plist does this for the built app; dock.hide covers the dev run.
+if (process.platform === 'darwin') app.dock?.hide();
+
+let tray: Tray | null = null;
+
+/** Whether the pointer is over the badge, and whether the panel is open. */
+let hovering = false;
+let panelOpen = false;
+
+/**
+ * The widget window is far larger than the visible badge, and transparent
+ * everywhere else. Left solid it would eat clicks in that whole square, so it
+ * ignores the mouse except while the pointer is over the badge or the panel is
+ * open (so a click can reach the panel's own controls).
+ */
+function applyClickThrough(): void {
+  setClickThrough(!(hovering || panelOpen));
+}
+
+function buildTray(): void {
+  // An empty image + a menu-bar title avoids shipping an icon asset for the
+  // scaffold; a real template icon arrives with the widget artwork (Task 8).
+  try {
+    tray = new Tray(nativeImage.createEmpty());
+    if (process.platform === 'darwin') tray.setTitle('Pulse');
+  } catch {
+    // Some platforms reject an empty image; a real icon lands later.
+    return;
+  }
+  tray.setToolTip('Pulse');
+  tray.on('click', () => togglePanel());
+  refreshTrayMenu();
+}
+
+function refreshTrayMenu(): void {
+  if (tray === null) return;
+  const menu = Menu.buildFromTemplate([
+    { label: 'Open Pulse', click: () => togglePanel() },
+    { type: 'separator' },
+    {
+      label: 'Dock widget',
+      submenu: (['left', 'right', 'top', 'bottom'] as WidgetEdge[]).map((edge) => ({
+        label: edge[0].toUpperCase() + edge.slice(1),
+        click: () => setEdge(edge),
+      })),
+    },
+    { type: 'separator' },
+    { label: 'Quit Pulse', role: 'quit' },
+  ]);
+  tray.setContextMenu(menu);
+}
+
+function registerIpc(): void {
+  ipcMain.handle('panel:toggle', () => togglePanel());
+  ipcMain.handle('panel:close', () => closePanel());
+
+  ipcMain.on('widget:openPanel', () => {
+    togglePanel();
+  });
+  ipcMain.on('widget:hover', (_e, isHovering: boolean) => {
+    hovering = isHovering;
+    applyClickThrough();
+  });
+  ipcMain.on('widget:dragStart', (_e, offsetX: number, offsetY: number) => beginDrag(offsetX, offsetY));
+  ipcMain.on('widget:dragEnd', () => endDrag());
+  ipcMain.handle('widget:setEdge', (_e, edge: WidgetEdge) => setEdge(edge));
+}
+
+app.whenReady().then(() => {
+  registerIpc();
+  createWidgetWindow();
+  buildTray();
+  applyClickThrough();
+
+  // The panel can be shown before the widget decides it is hovered, so track
+  // its open/closed state for the click-through calculation.
+  onPanelHidden(() => {
+    panelOpen = false;
+    applyClickThrough();
+  });
+});
+
+app.on('second-instance', () => {
+  const panel = getPanel();
+  if (panel) togglePanel();
+  else createPanelWindow();
+});
+
+// Menu-bar app: closing all windows must NOT quit it. It lives in the tray.
+app.on('window-all-closed', () => {
+  // Intentionally empty.
+});
+
+// Keep the click-through state honest when the panel appears.
+app.on('browser-window-focus', () => {
+  const panel = getPanel();
+  if (panel && panel.isVisible()) {
+    panelOpen = true;
+    applyClickThrough();
+  }
+});
+
+// Guard against the widget being torn down unexpectedly during dev reloads.
+app.on('will-quit', () => {
+  getWidget()?.destroy();
+});
