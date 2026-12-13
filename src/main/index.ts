@@ -46,6 +46,9 @@ let tray: Tray | null = null;
 let hovering = false;
 let panelOpen = false;
 
+/** Fake unread count for the "Test notification" tray action. */
+let testCount = 0;
+
 /**
  * The widget window is far larger than the visible badge, and transparent
  * everywhere else. Left solid it would eat clicks in that whole square, so it
@@ -75,6 +78,15 @@ function refreshTrayMenu(): void {
   if (tray === null) return;
   const menu = Menu.buildFromTemplate([
     { label: 'Open Pulse', click: () => togglePanel() },
+    { label: 'Check for updates now', click: () => void pollNow() },
+    {
+      label: 'Test notification',
+      click: () => {
+        testCount += 1;
+        sendToWidget('widget:count', testCount);
+        sendToWidget('widget:alert');
+      },
+    },
     { type: 'separator' },
     {
       label: 'Dock widget',
@@ -141,9 +153,12 @@ function registerIpc(): void {
 
 app.whenReady().then(() => {
   registerIpc();
-  createWidgetWindow();
+  const widget = createWidgetWindow();
   buildTray();
   applyClickThrough();
+
+  // Push the saved sound/ring preferences to the widget once it has loaded.
+  widget.webContents.once('did-finish-load', () => sendToWidget('widget:settings', getSettings()));
 
   // The single transport seam: every poll funnels through here. A WebSocket
   // could replace the timer without touching this.
