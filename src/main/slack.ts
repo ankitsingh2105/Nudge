@@ -136,7 +136,10 @@ export async function resolveSlackSelf(token: string): Promise<SlackSelf> {
  * rate-limit it backs off and returns an empty list for the cycle rather than
  * throwing — one quiet poll beats a crash.
  */
-export async function fetchSlackNotifications(token: string, self: SlackSelf): Promise<Notification[]> {
+export async function fetchSlackNotifications(
+  token: string,
+  self: SlackSelf,
+): Promise<Notification[] | { reauth: true }> {
   const out: Notification[] = [];
 
   // --- Mentions via search.messages (query by handle; mapper keeps only real @-mentions) ---
@@ -144,7 +147,9 @@ export async function fetchSlackNotifications(token: string, self: SlackSelf): P
     const search = await slackGet<
       SlackEnvelope & { messages?: { matches?: SlackMatch[] } }
     >(token, 'search.messages', { query: `@${self.handle}`, sort: 'timestamp', count: '30' });
-    if (classifySlackError(search) === 'rate_limit') return out;
+    const kind = classifySlackError(search);
+    if (kind === 'auth') return { reauth: true };
+    if (kind === 'rate_limit') return out;
     for (const match of search.messages?.matches ?? []) {
       const n = mapMatchToNotification(match, self.id);
       if (n) out.push(n);
@@ -157,7 +162,9 @@ export async function fetchSlackNotifications(token: string, self: SlackSelf): P
     'conversations.list',
     { types: 'im', limit: '50', exclude_archived: 'true' },
   );
-  if (classifySlackError(ims) === 'rate_limit') return out;
+  const imsKind = classifySlackError(ims);
+  if (imsKind === 'auth') return { reauth: true };
+  if (imsKind === 'rate_limit') return out;
   for (const im of (ims.channels ?? []).slice(0, 30)) {
     const history = await slackGet<SlackEnvelope & { messages?: SlackDmMessage[] }>(token, 'conversations.history', {
       channel: im.id,

@@ -8,8 +8,11 @@ import { mergeAndSort, detectFresh } from './notifications-core';
 import type { HighWaterMarks, Notification } from '../shared/types';
 import type { InboxResult } from './clickup';
 
+/** A source either returns its items or signals that its creds need re-auth. */
+export type SourceResult = Notification[] | { reauth: true };
+
 export interface PollSources {
-  slack: () => Promise<Notification[]>;
+  slack: () => Promise<SourceResult>;
   assigned: () => Promise<Notification[]>;
   inbox: () => Promise<InboxResult>;
 }
@@ -26,18 +29,26 @@ export interface PollResult {
   unread: number;
 }
 
-async function safeList(fn: () => Promise<Notification[]>): Promise<{ items: Notification[]; auth: boolean }> {
+async function safeAssigned(fn: () => Promise<Notification[]>): Promise<Notification[]> {
   try {
-    return { items: await fn(), auth: false };
+    return await fn();
   } catch {
-    // A thrown fetch is treated as a transient failure, not re-auth. Slack
-    // re-auth detection is added in Task 10 by giving the source an auth signal.
-    return { items: [], auth: false };
+    // A thrown assigned fetch is a transient failure, not re-auth (the pk_
+    // token rarely expires); a failed cycle simply shows nothing new.
+    return [];
   }
 }
 
 export async function pollOnce(sources: PollSources, store: PollStore): Promise<PollResult> {
-  const slack = await safeList(sources.slack);
+  let slackItems: Notification[] = [];
+  let slackReauth = false;
+  try {
+    const slack = await sources.slack();
+    if (Array.isArray(slack)) slackItems = slack;
+    else slackReauth = true;
+  } catch {
+    slackItems = [];
+  }
 
   let inboxItems: Notification[] = [];
   let inboxReauth = false;
@@ -49,16 +60,16 @@ export async function pollOnce(sources: PollSources, store: PollStore): Promise<
     inboxItems = [];
   }
 
-  const assigned = await safeList(sources.assigned);
+  const assignedItems = await safeAssigned(sources.assigned);
 
-  const all = mergeAndSort([slack.items, inboxItems, assigned.items]);
+  const all = mergeAndSort([slackItems, inboxItems, assignedItems]);
   const { fresh, marks } = detectFresh(all, store.getMarks());
   store.setMarks(marks);
 
   return {
     all,
     fresh,
-    reauth: { inbox: inboxReauth, slack: slack.auth },
+    reauth: { inbox: inboxReauth, slack: slackReauth },
     unread: all.length,
   };
 }
