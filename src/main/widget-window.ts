@@ -63,6 +63,9 @@ export function createWidgetWindow(): BrowserWindow {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
+      // The badge is never clicked before a reminder sounds, so without this
+      // the WebAudio chime stays suspended by the autoplay policy.
+      autoplayPolicy: 'no-user-gesture-required',
     },
   });
 
