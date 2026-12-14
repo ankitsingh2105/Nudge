@@ -32,7 +32,8 @@ export interface PulseApi {
   reply: (target: ReplyTarget, text: string) => Promise<ReplyResult>;
   tasks: {
     list: () => Promise<Task[]>;
-    add: (title: string, startAt: number | null) => Promise<Task[]>;
+    add: (title: string, startAt: number | null, durationMs: number) => Promise<Task[]>;
+    ack: (id: string) => Promise<Task[]>;
     start: (id: string, durationMs: number) => Promise<Task[]>;
     extend: (id: string, durationMs: number) => Promise<Task[]>;
     complete: (id: string) => Promise<Task[]>;

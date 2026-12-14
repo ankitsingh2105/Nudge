@@ -444,3 +444,30 @@ body {
   background: #1f9d55;
   color: #fff;
 }
+
+/* --- Tasks: add duration + alert/ack states --- */
+.pulse-task-add__dur {
+  width: 56px;
+  padding: 7px 4px;
+  border: 1px solid var(--pulse-line);
+  border-radius: var(--pulse-radius);
+  font: 12px inherit;
+}
+.pulse-task--alert {
+  border-color: #f3b23c;
+  background: #fff8ec;
+  box-shadow: 0 0 0 2px rgba(243, 178, 60, 0.25);
+}
+.pulse-task__meta--alert {
+  color: #b86e00;
+  font-weight: 700;
+}
+.pulse-task__ack {
+  border: none;
+  border-radius: 6px;
+  background: #f0a500;
+  color: #fff;
+  font: 700 12px/1 inherit;
+  padding: 7px 14px;
+  cursor: pointer;
+}

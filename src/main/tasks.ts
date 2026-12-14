@@ -7,13 +7,32 @@
 import { Notification as ElectronNotification } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { JsonStore } from './store';
-import { collectDue, completeTask, extendTask, newTask, startTask } from './task-core';
+import { ackTask, collectDue, completeTask, extendTask, newTask, startTask } from './task-core';
 import type { Task, TaskDue } from '../shared/types';
 
 const store = new JsonStore<{ tasks?: Task[] }>('pulse-tasks');
 
+/** Backfill fields added after a task was first saved, so old stores still load. */
+function normalize(t: Partial<Task> & { id: string; title: string }): Task {
+  return {
+    id: t.id,
+    title: t.title,
+    startAt: t.startAt ?? null,
+    durationMs: typeof t.durationMs === 'number' ? t.durationMs : 60 * 60_000,
+    status: t.status ?? 'scheduled',
+    endAt: t.endAt ?? null,
+    startNudges: t.startNudges ?? 0,
+    startAcked: t.startAcked ?? false,
+    endNudges: t.endNudges ?? 0,
+    endAcked: t.endAcked ?? false,
+    lastNudgeAt: t.lastNudgeAt ?? null,
+    createdAt: t.createdAt ?? Date.now(),
+    completedAt: t.completedAt ?? null,
+  };
+}
+
 function getTasks(): Task[] {
-  return store.get('tasks') ?? [];
+  return (store.get('tasks') ?? []).map(normalize);
 }
 
 function setTasks(tasks: Task[]): Task[] {
@@ -31,14 +50,19 @@ export function listTasks(): Task[] {
   return [...getTasks()].sort((a, b) => rank[a.status] - rank[b.status] || b.createdAt - a.createdAt);
 }
 
-export function addTask(title: string, startAt: number | null): Task[] {
+export function addTask(title: string, startAt: number | null, durationMs: number): Task[] {
   if (title.trim() === '') return listTasks();
-  setTasks([...getTasks(), newTask(randomUUID(), title, startAt, Date.now())]);
+  setTasks([...getTasks(), newTask(randomUUID(), title, startAt, durationMs, Date.now())]);
   return listTasks();
 }
 
 export function startTaskById(id: string, durationMs: number): Task[] {
   update(id, (t) => startTask(t, durationMs, Date.now()));
+  return listTasks();
+}
+
+export function ackTaskById(id: string): Task[] {
+  update(id, (t) => ackTask(t, Date.now()));
   return listTasks();
 }
 

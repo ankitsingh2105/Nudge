@@ -37,7 +37,9 @@ const api = {
     ipcRenderer.invoke('feed:reply', target, text),
   tasks: {
     list: (): Promise<Task[]> => ipcRenderer.invoke('tasks:list'),
-    add: (title: string, startAt: number | null): Promise<Task[]> => ipcRenderer.invoke('tasks:add', title, startAt),
+    add: (title: string, startAt: number | null, durationMs: number): Promise<Task[]> =>
+      ipcRenderer.invoke('tasks:add', title, startAt, durationMs),
+    ack: (id: string): Promise<Task[]> => ipcRenderer.invoke('tasks:ack', id),
     start: (id: string, durationMs: number): Promise<Task[]> => ipcRenderer.invoke('tasks:start', id, durationMs),
     extend: (id: string, durationMs: number): Promise<Task[]> => ipcRenderer.invoke('tasks:extend', id, durationMs),
     complete: (id: string): Promise<Task[]> => ipcRenderer.invoke('tasks:complete', id),

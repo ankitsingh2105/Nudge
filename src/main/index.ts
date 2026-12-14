@@ -21,6 +21,7 @@ import { credsStatus, loadCredentials, saveCredentials, updateInboxCreds } from 
 import { getLastFeed, onNotifs, pollNow, restartPollLoop, startPollLoop } from './poller';
 import { getSettings, setSettings } from './settings';
 import {
+  ackTaskById,
   addTask,
   completeTaskById,
   deleteTaskById,
@@ -153,7 +154,10 @@ function registerIpc(): void {
   });
 
   ipcMain.handle('tasks:list', () => listTasks());
-  ipcMain.handle('tasks:add', (_e, title: string, startAt: number | null) => addTask(title, startAt));
+  ipcMain.handle('tasks:add', (_e, title: string, startAt: number | null, durationMs: number) =>
+    addTask(title, startAt, durationMs),
+  );
+  ipcMain.handle('tasks:ack', (_e, id: string) => ackTaskById(id));
   ipcMain.handle('tasks:start', (_e, id: string, durationMs: number) => startTaskById(id, durationMs));
   ipcMain.handle('tasks:extend', (_e, id: string, durationMs: number) => extendTaskById(id, durationMs));
   ipcMain.handle('tasks:complete', (_e, id: string) => completeTaskById(id));

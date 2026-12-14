@@ -39,15 +39,23 @@ export type TaskStatus = 'scheduled' | 'active' | 'done';
 export interface Task {
   id: string;
   title: string;
-  /** Clock time (Unix ms) to nudge you to START it, or null for a plain to-do. */
+  /** Clock time (Unix ms) at which it auto-starts and nags you, or null for a plain to-do. */
   startAt: number | null;
+  /** The work-session length, chosen when the task is added. */
+  durationMs: number;
   status: TaskStatus;
   /** When active, the end of the current work window (Unix ms). */
   endAt: number | null;
-  /** Whether the "time to start" nudge has fired for this task. */
-  startNudged: boolean;
-  /** Whether the "done?" nudge has fired for the current endAt. */
-  endNudged: boolean;
+  /** How many "time to start 👋" nags have fired (capped at MAX_NUDGES). */
+  startNudges: number;
+  /** Whether you acknowledged the start nag. */
+  startAcked: boolean;
+  /** How many "still on it?" nags have fired for the current window. */
+  endNudges: number;
+  /** Whether you acknowledged the end nag. */
+  endAcked: boolean;
+  /** When the last nag fired, to enforce the 1-minute gap. */
+  lastNudgeAt: number | null;
   createdAt: number;
   completedAt: number | null;
 }
