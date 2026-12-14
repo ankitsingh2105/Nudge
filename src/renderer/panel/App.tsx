@@ -1,19 +1,21 @@
 /**
- * Panel root. Routes between setup (no credentials) and the feed, overlays
- * settings, loads the feed on open and on every poll refresh, and shows a
- * re-auth banner when a source's credentials have gone stale.
+ * Panel root. A Feed / Tasks toggle at the top. Feed shows setup when there are
+ * no credentials, else the three notification sections + re-auth banner. Tasks
+ * is the local task/timer view and works with no credentials at all.
  */
 import { useCallback, useEffect, useState } from 'react';
 import type { Notification, ReauthState } from '../../shared/types';
 import { Setup } from './Setup';
 import { Feed } from './Feed';
 import { Settings } from './Settings';
+import { TaskView } from './TaskView';
 
-type Route = 'loading' | 'setup' | 'feed';
+type View = 'feed' | 'tasks';
 const NO_REAUTH: ReauthState = { inbox: false, slack: false };
 
 export function App() {
-  const [route, setRoute] = useState<Route>('loading');
+  const [view, setView] = useState<View>('feed');
+  const [configured, setConfigured] = useState<boolean | null>(null);
   const [feed, setFeed] = useState<Notification[]>([]);
   const [reauth, setReauth] = useState<ReauthState>(NO_REAUTH);
   const [showSettings, setShowSettings] = useState(false);
@@ -24,7 +26,7 @@ export function App() {
   }, []);
 
   const refresh = useCallback(() => {
-    void window.pulse.creds.status().then((status) => setRoute(status.configured ? 'feed' : 'setup'));
+    void window.pulse.creds.status().then((status) => setConfigured(status.configured));
   }, []);
 
   useEffect(() => {
@@ -35,13 +37,40 @@ export function App() {
     window.pulse.panel.onReauth(setReauth);
   }, [refresh, loadFeed]);
 
-  if (route === 'loading') return <div className="pulse-shell" />;
+  if (configured === null) return <div className="pulse-shell" />;
 
-  if (route === 'setup') {
-    return (
-      <div className="pulse-shell">
-        <header className="pulse-titlebar">Pulse</header>
-        <main className="pulse-body">
+  const needsReauth = reauth.inbox || reauth.slack;
+
+  return (
+    <div className="pulse-shell">
+      <header className="pulse-titlebar">
+        <div className="pulse-tabs">
+          <button
+            type="button"
+            className={`pulse-tab ${view === 'feed' ? 'is-active' : ''}`}
+            onClick={() => setView('feed')}
+          >
+            Feed
+          </button>
+          <button
+            type="button"
+            className={`pulse-tab ${view === 'tasks' ? 'is-active' : ''}`}
+            onClick={() => setView('tasks')}
+          >
+            Tasks
+          </button>
+        </div>
+        <button type="button" className="pulse-gear" aria-label="Settings" onClick={() => setShowSettings((v) => !v)}>
+          ⚙
+        </button>
+      </header>
+
+      <main className="pulse-body">
+        {showSettings ? (
+          <Settings onClose={() => setShowSettings(false)} />
+        ) : view === 'tasks' ? (
+          <TaskView />
+        ) : !configured ? (
           <Setup
             mode={setupMode}
             onSaved={() => {
@@ -51,29 +80,6 @@ export function App() {
               loadFeed();
             }}
           />
-        </main>
-      </div>
-    );
-  }
-
-  const needsReauth = reauth.inbox || reauth.slack;
-
-  return (
-    <div className="pulse-shell">
-      <header className="pulse-titlebar">
-        <span>Pulse</span>
-        <button
-          type="button"
-          className="pulse-gear"
-          aria-label="Settings"
-          onClick={() => setShowSettings((v) => !v)}
-        >
-          ⚙
-        </button>
-      </header>
-      <main className="pulse-body">
-        {showSettings ? (
-          <Settings onClose={() => setShowSettings(false)} />
         ) : (
           <>
             {needsReauth && (
@@ -89,10 +95,8 @@ export function App() {
                   type="button"
                   className="pulse-banner__action"
                   onClick={() => {
-                    // Inbox-only expiry → inbox-only form; a Slack failure needs
-                    // the full form (the Slack token can't be patched alone).
                     setSetupMode(reauth.inbox && !reauth.slack ? 'inbox' : 'full');
-                    setRoute('setup');
+                    setConfigured(false);
                   }}
                 >
                   Fix

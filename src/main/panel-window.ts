@@ -23,6 +23,23 @@ export function getPanel(): BrowserWindow | null {
   return panel !== null && !panel.isDestroyed() ? panel : null;
 }
 
+/**
+ * Sends to the panel only when it is safe to. `getPanel()` guards a destroyed
+ * window, but in dev the render frame can be disposed (HMR reload, a hidden
+ * panel) while the webContents object lingers, and `.send()` then throws
+ * "Render frame was disposed" straight into the poll timer. The try/catch is
+ * the only reliable guard against that race.
+ */
+export function sendToPanel(channel: string, ...args: unknown[]): void {
+  const p = getPanel();
+  if (p === null || p.webContents.isDestroyed()) return;
+  try {
+    p.webContents.send(channel, ...args);
+  } catch {
+    // Frame disposed between the check and the send — ignore.
+  }
+}
+
 export function togglePanel(): void {
   if (getPanel() !== null && panel !== null) {
     if (panel.isVisible()) {

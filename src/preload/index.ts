@@ -15,6 +15,7 @@ import type {
   ReauthState,
   ReplyResult,
   ReplyTarget,
+  Task,
   WidgetCorner,
   WidgetEdge,
 } from '../shared/types';
@@ -34,6 +35,17 @@ const api = {
   },
   reply: (target: ReplyTarget, text: string): Promise<ReplyResult> =>
     ipcRenderer.invoke('feed:reply', target, text),
+  tasks: {
+    list: (): Promise<Task[]> => ipcRenderer.invoke('tasks:list'),
+    add: (title: string, startAt: number | null): Promise<Task[]> => ipcRenderer.invoke('tasks:add', title, startAt),
+    start: (id: string, durationMs: number): Promise<Task[]> => ipcRenderer.invoke('tasks:start', id, durationMs),
+    extend: (id: string, durationMs: number): Promise<Task[]> => ipcRenderer.invoke('tasks:extend', id, durationMs),
+    complete: (id: string): Promise<Task[]> => ipcRenderer.invoke('tasks:complete', id),
+    delete: (id: string): Promise<Task[]> => ipcRenderer.invoke('tasks:delete', id),
+    onRefresh: (fn: () => void): void => {
+      ipcRenderer.on('tasks:refresh', () => fn());
+    },
+  },
   settings: {
     get: (): Promise<AppSettings> => ipcRenderer.invoke('settings:get'),
     set: (patch: Partial<AppSettings>): Promise<AppSettings> => ipcRenderer.invoke('settings:set', patch),

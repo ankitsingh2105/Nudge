@@ -16,10 +16,20 @@ import {
   setClickThrough,
   setEdge,
 } from './widget-window';
-import { closePanel, createPanelWindow, getPanel, onPanelHidden, togglePanel } from './panel-window';
+import { closePanel, createPanelWindow, getPanel, onPanelHidden, sendToPanel, togglePanel } from './panel-window';
 import { credsStatus, loadCredentials, saveCredentials, updateInboxCreds } from './creds';
 import { getLastFeed, onNotifs, pollNow, restartPollLoop, startPollLoop } from './poller';
 import { getSettings, setSettings } from './settings';
+import {
+  addTask,
+  completeTaskById,
+  deleteTaskById,
+  extendTaskById,
+  listTasks,
+  onTaskDue,
+  startTaskById,
+  startTaskLoop,
+} from './tasks';
 import { postSlackReply } from './slack';
 import { postClickupComment } from './clickup';
 import type {
@@ -142,6 +152,13 @@ function registerIpc(): void {
     return next;
   });
 
+  ipcMain.handle('tasks:list', () => listTasks());
+  ipcMain.handle('tasks:add', (_e, title: string, startAt: number | null) => addTask(title, startAt));
+  ipcMain.handle('tasks:start', (_e, id: string, durationMs: number) => startTaskById(id, durationMs));
+  ipcMain.handle('tasks:extend', (_e, id: string, durationMs: number) => extendTaskById(id, durationMs));
+  ipcMain.handle('tasks:complete', (_e, id: string) => completeTaskById(id));
+  ipcMain.handle('tasks:delete', (_e, id: string) => deleteTaskById(id));
+
   ipcMain.handle('panel:toggle', () => togglePanel());
   ipcMain.handle('panel:close', () => closePanel());
 
@@ -170,15 +187,22 @@ app.whenReady().then(() => {
   // could replace the timer without touching this.
   onNotifs((fresh, unread, reauth) => {
     sendToWidget('widget:count', unread);
-    getPanel()?.webContents.send('panel:refresh');
+    sendToPanel('panel:refresh');
     // Send the reauth state every poll (including all-false) so a transient
     // 401 that recovers clears the banner instead of leaving it stuck up.
-    getPanel()?.webContents.send('panel:reauth', reauth);
+    sendToPanel('panel:reauth', reauth);
     if (fresh.length > 0) sendToWidget('widget:alert');
   });
 
-  // Start polling (no-op each tick until credentials exist).
+  // A due task reminder waves the badge and refreshes the panel's task list.
+  onTaskDue(() => {
+    sendToWidget('widget:alert');
+    sendToPanel('tasks:refresh');
+  });
+
+  // Start polling (no-op each tick until credentials exist) and the task loop.
   startPollLoop();
+  startTaskLoop();
 
   // The panel can be shown before the widget decides it is hovered, so track
   // its open/closed state for the click-through calculation.

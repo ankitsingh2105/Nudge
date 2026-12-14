@@ -47,6 +47,29 @@ body {
   padding: 0 2px;
 }
 
+.pulse-tabs {
+  -webkit-app-region: no-drag;
+  display: flex;
+  gap: 2px;
+  background: #f1eef8;
+  border-radius: 8px;
+  padding: 2px;
+}
+.pulse-tab {
+  border: none;
+  background: none;
+  font: 600 12px/1 inherit;
+  color: var(--pulse-muted);
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.pulse-tab.is-active {
+  background: #fff;
+  color: var(--pulse-accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
 .pulse-body {
   flex: 1;
   overflow-y: auto;
@@ -307,4 +330,117 @@ body {
 }
 .pulse-settings .pulse-link {
   margin-top: 14px;
+}
+
+/* --- Tasks --- */
+.pulse-task-add {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.pulse-task-add__title {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--pulse-line);
+  border-radius: var(--pulse-radius);
+  font: 13px inherit;
+}
+.pulse-task-add__title:focus {
+  outline: none;
+  border-color: var(--pulse-accent);
+}
+.pulse-task-add__time {
+  width: 92px;
+  padding: 7px 6px;
+  border: 1px solid var(--pulse-line);
+  border-radius: var(--pulse-radius);
+  font: 12px inherit;
+}
+.pulse-task-add__btn {
+  border: none;
+  border-radius: var(--pulse-radius);
+  background: var(--pulse-accent);
+  color: #fff;
+  font: 600 13px/1 inherit;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.pulse-task {
+  border: 1px solid var(--pulse-line);
+  border-radius: var(--pulse-radius);
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.pulse-task--active {
+  border-color: #cdbdf0;
+  background: #faf8ff;
+}
+.pulse-task--done {
+  opacity: 0.55;
+}
+.pulse-task__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pulse-task__title {
+  font-weight: 600;
+  font-size: 13px;
+}
+.pulse-task--done .pulse-task__title {
+  text-decoration: line-through;
+}
+.pulse-task__del {
+  border: none;
+  background: none;
+  color: var(--pulse-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.pulse-task__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.pulse-task__meta {
+  font-size: 12px;
+  color: var(--pulse-muted);
+  margin-right: auto;
+}
+.pulse-task__meta--over {
+  color: #e5484d;
+  font-weight: 600;
+}
+.pulse-task__dur {
+  font: 12px inherit;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--pulse-line);
+}
+.pulse-task__go,
+.pulse-task__ext,
+.pulse-task__done {
+  border: none;
+  border-radius: 6px;
+  font: 600 12px/1 inherit;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.pulse-task__go {
+  background: var(--pulse-accent);
+  color: #fff;
+}
+.pulse-task__ext {
+  background: #ece6fa;
+  color: var(--pulse-accent);
+}
+.pulse-task__done {
+  background: #1f9d55;
+  color: #fff;
 }

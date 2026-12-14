@@ -1,0 +1,98 @@
+/**
+ * Task store + reminder loop. Persists tasks locally, and every tick checks
+ * which reminders are due (collectDue), fires the badge wave + a Mac
+ * notification for each, and persists the flipped nudge flags so each reminder
+ * fires once. Pure lifecycle logic lives in task-core.ts.
+ */
+import { Notification as ElectronNotification } from 'electron';
+import { randomUUID } from 'node:crypto';
+import { JsonStore } from './store';
+import { collectDue, completeTask, extendTask, newTask, startTask } from './task-core';
+import type { Task, TaskDue } from '../shared/types';
+
+const store = new JsonStore<{ tasks?: Task[] }>('pulse-tasks');
+
+function getTasks(): Task[] {
+  return store.get('tasks') ?? [];
+}
+
+function setTasks(tasks: Task[]): Task[] {
+  store.set('tasks', tasks);
+  return tasks;
+}
+
+function update(id: string, fn: (task: Task) => Task): Task[] {
+  return setTasks(getTasks().map((t) => (t.id === id ? fn(t) : t)));
+}
+
+export function listTasks(): Task[] {
+  // Active first, then scheduled, then done; newest within each.
+  const rank = { active: 0, scheduled: 1, done: 2 } as const;
+  return [...getTasks()].sort((a, b) => rank[a.status] - rank[b.status] || b.createdAt - a.createdAt);
+}
+
+export function addTask(title: string, startAt: number | null): Task[] {
+  if (title.trim() === '') return listTasks();
+  setTasks([...getTasks(), newTask(randomUUID(), title, startAt, Date.now())]);
+  return listTasks();
+}
+
+export function startTaskById(id: string, durationMs: number): Task[] {
+  update(id, (t) => startTask(t, durationMs, Date.now()));
+  return listTasks();
+}
+
+export function extendTaskById(id: string, durationMs: number): Task[] {
+  update(id, (t) => extendTask(t, durationMs, Date.now()));
+  return listTasks();
+}
+
+export function completeTaskById(id: string): Task[] {
+  update(id, (t) => completeTask(t, Date.now()));
+  return listTasks();
+}
+
+export function deleteTaskById(id: string): Task[] {
+  setTasks(getTasks().filter((t) => t.id !== id));
+  return listTasks();
+}
+
+type TaskDueListener = (due: TaskDue[]) => void;
+let listener: TaskDueListener | null = null;
+export function onTaskDue(fn: TaskDueListener): void {
+  listener = fn;
+}
+
+function announce(due: TaskDue): void {
+  if (!ElectronNotification.isSupported()) return;
+  const [title, body] =
+    due.type === 'start'
+      ? ['Time to start 👋', due.task.title]
+      : ['Still on it?', `${due.task.title} — mark done, or extend?`];
+  try {
+    new ElectronNotification({ title, body }).show();
+  } catch {
+    // A missing notification centre must never break the loop.
+  }
+}
+
+let timer: NodeJS.Timeout | null = null;
+
+function tick(): void {
+  const { due, tasks } = collectDue(getTasks(), Date.now());
+  if (due.length === 0) return;
+  setTasks(tasks);
+  for (const d of due) announce(d);
+  listener?.(due);
+}
+
+export function startTaskLoop(): void {
+  stopTaskLoop();
+  tick();
+  timer = setInterval(tick, 15_000);
+}
+
+export function stopTaskLoop(): void {
+  if (timer !== null) clearInterval(timer);
+  timer = null;
+}

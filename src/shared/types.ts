@@ -33,6 +33,31 @@ export interface Notification {
 /** Per-source high-water marks: the newest tsMs already announced, or null. */
 export type HighWaterMarks = Record<NotifSource, number | null>;
 
+/** A personal task with time-based reminders. */
+export type TaskStatus = 'scheduled' | 'active' | 'done';
+
+export interface Task {
+  id: string;
+  title: string;
+  /** Clock time (Unix ms) to nudge you to START it, or null for a plain to-do. */
+  startAt: number | null;
+  status: TaskStatus;
+  /** When active, the end of the current work window (Unix ms). */
+  endAt: number | null;
+  /** Whether the "time to start" nudge has fired for this task. */
+  startNudged: boolean;
+  /** Whether the "done?" nudge has fired for the current endAt. */
+  endNudged: boolean;
+  createdAt: number;
+  completedAt: number | null;
+}
+
+/** A reminder the task loop should surface right now. */
+export interface TaskDue {
+  type: 'start' | 'end';
+  task: Task;
+}
+
 /** Which screen edge the widget is parked against. */
 export type WidgetEdge = 'left' | 'right' | 'top' | 'bottom';
 

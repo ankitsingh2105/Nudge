@@ -10,6 +10,7 @@ import type {
   ReauthState,
   ReplyResult,
   ReplyTarget,
+  Task,
   WidgetCorner,
   WidgetEdge,
 } from '../shared/types';
@@ -29,6 +30,15 @@ export interface PulseApi {
     pollNow: () => Promise<Notification[]>;
   };
   reply: (target: ReplyTarget, text: string) => Promise<ReplyResult>;
+  tasks: {
+    list: () => Promise<Task[]>;
+    add: (title: string, startAt: number | null) => Promise<Task[]>;
+    start: (id: string, durationMs: number) => Promise<Task[]>;
+    extend: (id: string, durationMs: number) => Promise<Task[]>;
+    complete: (id: string) => Promise<Task[]>;
+    delete: (id: string) => Promise<Task[]>;
+    onRefresh: (fn: () => void) => void;
+  };
   settings: {
     get: () => Promise<AppSettings>;
     set: (patch: Partial<AppSettings>) => Promise<AppSettings>;
