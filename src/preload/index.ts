@@ -72,8 +72,8 @@ const api = {
     onCount: (fn: (count: number) => void): void => {
       ipcRenderer.on('widget:count', (_e, count: number) => fn(count));
     },
-    onAlert: (fn: () => void): void => {
-      ipcRenderer.on('widget:alert', () => fn());
+    onAlert: (fn: (opts?: { force?: boolean }) => void): void => {
+      ipcRenderer.on('widget:alert', (_e, opts?: { force?: boolean }) => fn(opts));
     },
     onEdge: (fn: (edge: WidgetEdge) => void): void => {
       ipcRenderer.on('widget:edge', (_e, edge: WidgetEdge) => fn(edge));

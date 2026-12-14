@@ -200,7 +200,9 @@ app.whenReady().then(() => {
 
   // A due task reminder waves the badge and refreshes the panel's task list.
   onTaskDue(() => {
-    sendToWidget('widget:alert');
+    // force: a task reminder always waves AND chimes, regardless of the feed
+    // sound/ring settings — you explicitly asked to be reminded.
+    sendToWidget('widget:alert', { force: true });
     sendToPanel('tasks:refresh');
   });
 

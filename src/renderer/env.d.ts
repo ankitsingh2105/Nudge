@@ -57,7 +57,7 @@ export interface PulseApi {
     dragStart: (offsetX: number, offsetY: number) => void;
     dragEnd: () => void;
     onCount: (fn: (count: number) => void) => void;
-    onAlert: (fn: () => void) => void;
+    onAlert: (fn: (opts?: { force?: boolean }) => void) => void;
     onEdge: (fn: (edge: WidgetEdge) => void) => void;
     onCorner: (fn: (corner: WidgetCorner) => void) => void;
     onBadgeSize: (fn: (px: number) => void) => void;

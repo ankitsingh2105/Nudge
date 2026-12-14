@@ -58,10 +58,12 @@ dockBadgeTo('bottom-right');
 
 window.pulse.widget.onCount((n) => badge.setCount(n));
 
-window.pulse.widget.onAlert(() => {
-  if (prefs.sound) chime();
-  if (!prefs.ringOnAlert) return;
-  badge.notify();
+window.pulse.widget.onAlert((opts) => {
+  // A task reminder (force) always chimes and waves; a feed alert honours the
+  // user's sound / ring-on-new settings.
+  const force = opts?.force === true;
+  if (force || prefs.sound) chime();
+  if (force || prefs.ringOnAlert) badge.notify();
 });
 
 window.pulse.widget.onSettings((settings) => {

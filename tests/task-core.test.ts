@@ -37,9 +37,9 @@ describe('collectDue — auto-start + start nag', () => {
     expect(tasks[0].lastNudgeAt).toBe(T0 + 1);
   });
 
-  test('respects the 1-minute gap between his', () => {
+  test('respects the gap between his', () => {
     const first = collectDue([newTask('t1', 'x', T0, HALF_HOUR, T0)], T0).tasks;
-    expect(collectDue(first, T0 + 30_000).due).toEqual([]); // < gap
+    expect(collectDue(first, T0 + NAG_GAP_MS / 2).due).toEqual([]); // < gap
     const second = collectDue(first, T0 + NAG_GAP_MS).due;
     expect(second).toHaveLength(1);
   });

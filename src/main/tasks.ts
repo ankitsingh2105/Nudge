@@ -94,7 +94,8 @@ function announce(due: TaskDue): void {
       ? ['Time to start 👋', due.task.title]
       : ['Still on it?', `${due.task.title} — mark done, or extend?`];
   try {
-    new ElectronNotification({ title, body }).show();
+    // silent:false (the default) plays the system notification sound.
+    new ElectronNotification({ title, body, silent: false }).show();
   } catch {
     // A missing notification centre must never break the loop.
   }
@@ -113,7 +114,7 @@ function tick(): void {
 export function startTaskLoop(): void {
   stopTaskLoop();
   tick();
-  timer = setInterval(tick, 15_000);
+  timer = setInterval(tick, 10_000); // check often so nags land close to their time
 }
 
 export function stopTaskLoop(): void {

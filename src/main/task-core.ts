@@ -9,8 +9,8 @@
  */
 import type { Task, TaskDue } from '../shared/types';
 
-export const NAG_GAP_MS = 60_000; // 1 minute between his
-export const MAX_NUDGES = 3; // stop nagging after this many, even unacknowledged
+export const NAG_GAP_MS = 20_000; // ~20s between his — keeps nagging, feels continuous
+export const MAX_NUDGES = 30; // safety cap (~10 min) so it never pings forever if you walked away
 
 export function newTask(id: string, title: string, startAt: number | null, durationMs: number, now: number): Task {
   return {
