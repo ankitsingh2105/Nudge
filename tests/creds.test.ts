@@ -53,9 +53,22 @@ describe('validateCredentials', () => {
     });
   });
 
-  test('trims surrounding whitespace and treats a blank token as missing', () => {
-    const result = validateCredentials({ slackToken: '  xoxp-1  ', clickupToken: '   ' });
-    expect(result).toEqual({ ok: false, missing: ['clickupToken'] });
+  test('reports both missing only when BOTH tokens are blank', () => {
+    expect(validateCredentials({ slackToken: '   ', clickupToken: '' })).toEqual({
+      ok: false,
+      missing: ['slackToken', 'clickupToken'],
+    });
+  });
+
+  test('accepts just one token when the other is blank (trimmed)', () => {
+    expect(validateCredentials({ slackToken: '  xoxp-1  ' })).toEqual({
+      ok: true,
+      value: { slackToken: 'xoxp-1', clickupToken: '', clickupInbox: null },
+    });
+    expect(validateCredentials({ clickupToken: 'pk_1' })).toEqual({
+      ok: true,
+      value: { slackToken: '', clickupToken: 'pk_1', clickupInbox: null },
+    });
   });
 });
 

@@ -46,10 +46,8 @@ export function validateCredentials(input: CredentialsInput): ValidateResult {
   const slackToken = clean(input.slackToken);
   const clickupToken = clean(input.clickupToken);
 
-  const missing: string[] = [];
-  if (!slackToken) missing.push('slackToken');
-  if (!clickupToken) missing.push('clickupToken');
-  if (missing.length > 0) return { ok: false, missing };
+  // At least one service is enough — connect Slack, ClickUp, or both.
+  if (!slackToken && !clickupToken) return { ok: false, missing: ['slackToken', 'clickupToken'] };
 
   return {
     ok: true,

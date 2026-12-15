@@ -48,8 +48,15 @@ let clickupSelfId: string | null = null;
 let resolvedFor: string | null = null;
 
 async function ensureIdentities(creds: Credentials): Promise<void> {
+  // A blank token means that service is simply off — never resolve it, and it
+  // must not hold back caching or block the other service.
+  const needSlack = creds.slackToken.trim() !== '';
+  const needClickup = creds.clickupToken.trim() !== '';
   const fingerprint = `${creds.slackToken}|${creds.clickupToken}`;
-  if (!shouldResolveIdentities(resolvedFor, fingerprint, slackSelf !== null, clickupSelfId !== null)) return;
+  const slackOk = () => !needSlack || slackSelf !== null;
+  const clickupOk = () => !needClickup || clickupSelfId !== null;
+
+  if (!shouldResolveIdentities(resolvedFor, fingerprint, slackOk(), clickupOk())) return;
 
   // The credentials changed: drop stale identities before re-resolving.
   if (resolvedFor !== fingerprint) {
@@ -57,24 +64,24 @@ async function ensureIdentities(creds: Credentials): Promise<void> {
     clickupSelfId = null;
     resolvedFor = null;
   }
-  // Resolve only what is still missing (a transient failure leaves it null and
-  // retries next tick; a success is cached below).
-  if (slackSelf === null) {
+  // Resolve only what is needed and still missing (a transient failure leaves it
+  // null and retries next tick; a success is cached below).
+  if (needSlack && slackSelf === null) {
     try {
       slackSelf = await resolveSlackSelf(creds.slackToken);
     } catch {
       slackSelf = null;
     }
   }
-  if (clickupSelfId === null) {
+  if (needClickup && clickupSelfId === null) {
     try {
       clickupSelfId = await resolveClickupSelfId(creds.clickupToken);
     } catch {
       clickupSelfId = null;
     }
   }
-  // Cache only on full success, so a failed resolve is retried, not frozen.
-  if (slackSelf !== null && clickupSelfId !== null) resolvedFor = fingerprint;
+  // Cache once everything needed is satisfied, so a failed resolve is retried.
+  if (slackOk() && clickupOk()) resolvedFor = fingerprint;
 }
 
 function buildSources(creds: Credentials): PollSources {

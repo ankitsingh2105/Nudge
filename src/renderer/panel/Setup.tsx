@@ -72,7 +72,10 @@ export function Setup({
   return (
     <div className="pulse-setup">
       <h2 className="pulse-setup__title">{mode === 'inbox' ? 'Reconnect ClickUp mentions' : 'Connect Pulse'}</h2>
-      <p className="pulse-setup__hint">Stored encrypted in your Mac Keychain. Nothing leaves this machine.</p>
+      <p className="pulse-setup__hint">
+        Connect Slack, ClickUp, or both — one is enough. Stored encrypted in your Mac Keychain; nothing
+        leaves this machine.
+      </p>
 
       {mode === 'full' && (
         <>
