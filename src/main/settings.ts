@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sound: false,
   ringOnAlert: true,
   osNotification: true,
+  theme: 'dark',
 };
 
 const store = new JsonStore<{ settings?: AppSettings }>('pulse-settings');

@@ -146,6 +146,7 @@ export interface AppSettings {
   sound: boolean;
   ringOnAlert: boolean;
   osNotification: boolean;
+  theme: 'dark' | 'light';
 }
 
 /** A redacted credential status for the renderer. */

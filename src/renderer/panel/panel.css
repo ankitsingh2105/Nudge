@@ -1,4 +1,5 @@
 :root {
+  /* Dark theme (default) */
   --bg: #141019;
   --card: #1e1a27;
   --card-hi: #241f31;
@@ -15,6 +16,45 @@
   --slack: #611f69;
   --clickup: #8a79f0;
   --radius: 12px;
+
+  /* derived surfaces + on-colors (so one toggle flips everything) */
+  --header-bg: #1a1623;
+  --tab-on: #352c4b;
+  --tab-on-fg: #ffffff;
+  --input-bg: #17131f;
+  --control-bg: #2a2438;
+  --track: #2b2540;
+  --on-accent: #1a1322;
+  --on-green: #0c2415;
+  --on-warn: #2a1c02;
+}
+
+:root[data-theme='light'] {
+  --bg: #f4f4f8;
+  --card: #ffffff;
+  --card-hi: #faf8ff;
+  --fg: #1a1a22;
+  --muted: #7b7b88;
+  --line: #ececf1;
+  --accent: #6d28d9;
+  --accent-soft: #f2eefc;
+  --green: #16a34a;
+  --green-soft: #eafaf0;
+  --warn: #d97706;
+  --warn-soft: #fff6e6;
+  --red: #dc2626;
+  --slack: #4a154b;
+  --clickup: #7b68ee;
+
+  --header-bg: #ffffff;
+  --tab-on: #ffffff;
+  --tab-on-fg: var(--accent);
+  --input-bg: #ffffff;
+  --control-bg: #f1eff7;
+  --track: #eceaf4;
+  --on-accent: #ffffff;
+  --on-green: #ffffff;
+  --on-warn: #ffffff;
 }
 
 * {
@@ -45,7 +85,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 11px 13px;
-  background: #1a1623;
+  background: var(--header-bg);
   border-bottom: 1px solid var(--line);
 }
 .pulse-tabs {
@@ -65,10 +105,17 @@ body {
   cursor: pointer;
 }
 .pulse-tab.is-active {
-  background: #352c4b;
-  color: #fff;
+  background: var(--tab-on);
+  color: var(--tab-on-fg);
 }
-.pulse-gear {
+.pulse-head-actions {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pulse-gear,
+.pulse-theme {
   -webkit-app-region: no-drag;
   background: none;
   border: none;
@@ -76,6 +123,7 @@ body {
   cursor: pointer;
   color: var(--muted);
   padding: 0 2px;
+  line-height: 1;
 }
 
 .pulse-body {
@@ -87,7 +135,7 @@ body {
   width: 8px;
 }
 .pulse-body::-webkit-scrollbar-thumb {
-  background: #2f2a3d;
+  background: var(--track);
   border-radius: 8px;
 }
 
@@ -123,7 +171,7 @@ body {
 }
 .pulse-section__count {
   background: var(--accent);
-  color: #1a1322;
+  color: var(--on-accent);
   border-radius: 999px;
   padding: 0 6px;
   font-size: 10px;
@@ -136,7 +184,7 @@ body {
   margin: 2px 14px 6px;
 }
 
-/* ---------- Item (compact, hairline-separated) ---------- */
+/* ---------- Item ---------- */
 .pulse-item {
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
@@ -188,7 +236,8 @@ body {
   margin: 5px 0 0 34px;
   font-size: 12.5px;
   line-height: 1.45;
-  color: #d7d4e2;
+  color: var(--fg);
+  opacity: 0.9;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -210,7 +259,7 @@ body {
   color: var(--muted);
 }
 
-/* ---------- Reply (collapsed by default) ---------- */
+/* ---------- Reply ---------- */
 .pulse-reply {
   margin: 8px 0 0 34px;
 }
@@ -222,7 +271,7 @@ body {
   border-radius: var(--radius);
   padding: 7px 9px;
   font: 12.5px/1.4 inherit;
-  background: #17131f;
+  background: var(--input-bg);
   color: var(--fg);
 }
 .pulse-reply__box:focus {
@@ -250,7 +299,7 @@ body {
   border: none;
   border-radius: 8px;
   background: var(--accent);
-  color: #1a1322;
+  color: var(--on-accent);
   font: 700 12px/1 inherit;
   padding: 7px 14px;
   cursor: pointer;
@@ -290,10 +339,11 @@ body {
   outline: none;
 }
 .pulse-task-add__time,
-.pulse-task-add__dur {
-  background: #2a2438;
+.pulse-task-add__dur,
+.pulse-task__dur {
+  background: var(--control-bg);
   border: none;
-  color: #cfc9de;
+  color: var(--fg);
   border-radius: 8px;
   padding: 6px 7px;
   font: 12px inherit;
@@ -305,7 +355,7 @@ body {
   border: none;
   border-radius: 9px;
   background: var(--accent);
-  color: #1a1322;
+  color: var(--on-accent);
   font: 800 15px/1 inherit;
   padding: 0 13px;
   height: 32px;
@@ -320,14 +370,14 @@ body {
   padding: 11px 12px;
 }
 .pulse-task--active {
-  border-color: #3a3150;
+  border-color: var(--accent-soft);
   background: var(--card-hi);
 }
 .pulse-task--done {
   opacity: 0.5;
 }
 .pulse-task--alert {
-  border-color: #6b531f;
+  border-color: var(--warn);
   background: var(--warn-soft);
   box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.16);
 }
@@ -347,7 +397,7 @@ body {
   margin-left: auto;
   border: none;
   background: none;
-  color: #5c566e;
+  color: var(--muted);
   font-size: 17px;
   line-height: 1;
   cursor: pointer;
@@ -355,7 +405,7 @@ body {
 .pulse-task__bar {
   height: 6px;
   border-radius: 999px;
-  background: #2b2540;
+  background: var(--track);
   overflow: hidden;
   margin: 11px 0 9px;
 }
@@ -386,14 +436,6 @@ body {
   font-size: 12.5px;
   margin-top: 8px;
 }
-.pulse-task__dur {
-  background: #2a2438;
-  border: none;
-  color: #cfc9de;
-  border-radius: 8px;
-  padding: 6px 7px;
-  font: 12px inherit;
-}
 .pulse-task__go,
 .pulse-task__ext,
 .pulse-task__done,
@@ -406,19 +448,19 @@ body {
 }
 .pulse-task__go {
   background: var(--accent);
-  color: #1a1322;
+  color: var(--on-accent);
 }
 .pulse-task__ext {
-  background: #2f2846;
+  background: var(--accent-soft);
   color: var(--accent);
 }
 .pulse-task__done {
   background: var(--green);
-  color: #0c2415;
+  color: var(--on-green);
 }
 .pulse-task__ack {
   background: var(--warn);
-  color: #2a1c02;
+  color: var(--on-warn);
 }
 
 /* ---------- Setup ---------- */
@@ -436,7 +478,7 @@ body {
   line-height: 1.5;
 }
 .pulse-setup__hint code {
-  background: #2a2438;
+  background: var(--control-bg);
   padding: 1px 4px;
   border-radius: 4px;
   font-size: 11px;
@@ -458,7 +500,7 @@ body {
   border-radius: var(--radius);
   font-size: 13px;
   font-family: inherit;
-  background: #17131f;
+  background: var(--input-bg);
   color: var(--fg);
 }
 .pulse-field input:focus {
@@ -492,7 +534,7 @@ body {
   border: none;
   border-radius: var(--radius);
   background: var(--accent);
-  color: #1a1322;
+  color: var(--on-accent);
   font: 700 13px/1 inherit;
   cursor: pointer;
 }
@@ -511,8 +553,8 @@ body {
   align-items: center;
   gap: 10px;
   background: var(--warn-soft);
-  border: 1px solid #6b531f;
-  color: #f3c77a;
+  border: 1px solid var(--warn);
+  color: var(--warn);
   border-radius: var(--radius);
   padding: 8px 10px;
   font-size: 12px;
@@ -522,7 +564,7 @@ body {
   margin-left: auto;
   border: none;
   background: var(--warn);
-  color: #2a1c02;
+  color: var(--on-warn);
   border-radius: 7px;
   font: 700 11px/1 inherit;
   padding: 6px 10px;
@@ -546,7 +588,7 @@ body {
   padding: 5px 7px;
   border-radius: 7px;
   border: 1px solid var(--line);
-  background: #17131f;
+  background: var(--input-bg);
   color: var(--fg);
 }
 .pulse-link {

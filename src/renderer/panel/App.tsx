@@ -22,6 +22,17 @@ export function App() {
   const [setupMode, setSetupMode] = useState<'full' | 'inbox'>('full');
   // Force the setup screen even when already configured (adding/updating an account).
   const [forceSetup, setForceSetup] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+
+  const applyTheme = useCallback((t: 'dark' | 'light') => {
+    setTheme(t);
+    document.documentElement.setAttribute('data-theme', t);
+  }, []);
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    void window.pulse.settings.set({ theme: next });
+  };
 
   const loadFeed = useCallback(() => {
     void window.pulse.feed.list().then(setFeed);
@@ -35,9 +46,10 @@ export function App() {
     refresh();
     loadFeed();
     void window.pulse.feed.pollNow().then(setFeed);
+    void window.pulse.settings.get().then((s) => applyTheme(s.theme));
     window.pulse.panel.onRefresh(loadFeed);
     window.pulse.panel.onReauth(setReauth);
-  }, [refresh, loadFeed]);
+  }, [refresh, loadFeed, applyTheme]);
 
   if (configured === null) return <div className="pulse-shell" />;
 
@@ -62,9 +74,14 @@ export function App() {
             Tasks
           </button>
         </div>
-        <button type="button" className="pulse-gear" aria-label="Settings" onClick={() => setShowSettings((v) => !v)}>
-          ⚙
-        </button>
+        <div className="pulse-head-actions">
+          <button type="button" className="pulse-theme" aria-label="Toggle theme" title="Toggle light/dark" onClick={toggleTheme}>
+            {theme === 'dark' ? '☀️' : '🌙'}
+          </button>
+          <button type="button" className="pulse-gear" aria-label="Settings" onClick={() => setShowSettings((v) => !v)}>
+            ⚙
+          </button>
+        </div>
       </header>
 
       <main className="pulse-body">
