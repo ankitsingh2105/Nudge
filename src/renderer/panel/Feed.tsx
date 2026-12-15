@@ -20,6 +20,9 @@ export function Feed({ items }: { items: Notification[] }) {
         return (
           <section key={source} className="pulse-section">
             <h3 className="pulse-section__title">
+              <span className={`pulse-section__ic pulse-section__ic--${source === 'slack' ? 'slack' : 'clickup'}`}>
+                {source === 'slack' ? '#' : '✓'}
+              </span>
               {label}
               {rows.length > 0 && <span className="pulse-section__count">{rows.length}</span>}
             </h3>

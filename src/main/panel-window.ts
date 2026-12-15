@@ -103,6 +103,7 @@ export function createPanelWindow(): BrowserWindow {
     show: false,
     skipTaskbar: true,
     alwaysOnTop: true,
+    backgroundColor: '#141019', // dark, so there is no white flash before CSS paints
     webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: false },
   });
 
