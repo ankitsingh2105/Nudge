@@ -10,7 +10,7 @@
  */
 import { safeStorage } from 'electron';
 import { JsonStore } from './store';
-import { validateCredentials, validateInboxComplete } from '../shared/creds-core';
+import { mergeCredentials, validateCredentials, validateInboxComplete } from '../shared/creds-core';
 import type { ClickupInboxCreds, Credentials, CredsSaveResult } from '../shared/types';
 
 interface Persisted extends Record<string, unknown> {
@@ -38,7 +38,8 @@ function decode(raw: string): string {
 
 /** Validates then persists. Returns the validation result so callers can show errors. */
 export function saveCredentials(input: Parameters<typeof validateCredentials>[0]): ReturnType<typeof validateCredentials> {
-  const result = validateCredentials(input);
+  // Merge over existing so saving just one field doesn't wipe the others.
+  const result = validateCredentials(mergeCredentials(input, loadCredentials()));
   if (!result.ok) return result;
   getStore().set('creds', encode(JSON.stringify(result.value)));
   return result;

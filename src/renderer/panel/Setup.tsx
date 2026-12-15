@@ -10,9 +10,11 @@ import { useState } from 'react';
 
 export function Setup({
   onSaved,
+  onCancel,
   mode = 'full',
 }: {
   onSaved: () => void;
+  onCancel?: () => void;
   mode?: 'full' | 'inbox';
 }) {
   const [slackToken, setSlackToken] = useState('');
@@ -101,6 +103,11 @@ export function Setup({
       <button type="button" className="pulse-setup__save" disabled={saving} onClick={() => void save()}>
         {saving ? 'Saving…' : mode === 'inbox' ? 'Reconnect' : 'Save & start'}
       </button>
+      {onCancel && (
+        <button type="button" className="pulse-link pulse-setup__cancel" onClick={onCancel}>
+          Cancel
+        </button>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import type { AppSettings } from '../../shared/types';
 import { POLL_SECONDS_FLOOR } from '../../shared/config';
 
-export function Settings({ onClose }: { onClose: () => void }) {
+export function Settings({ onClose, onManage }: { onClose: () => void; onManage: () => void }) {
   const [settings, setSettings] = useState<AppSettings | null>(null);
 
   useEffect(() => {
@@ -50,6 +50,9 @@ export function Settings({ onClose }: { onClose: () => void }) {
         />
       </label>
 
+      <button type="button" className="pulse-set-connect" onClick={onManage}>
+        Connect / update accounts
+      </button>
       <button type="button" className="pulse-link" onClick={onClose}>
         Done
       </button>

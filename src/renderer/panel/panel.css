@@ -471,3 +471,21 @@ body {
   padding: 7px 14px;
   cursor: pointer;
 }
+
+/* --- Settings: connect accounts + setup cancel --- */
+.pulse-set-connect {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 9px;
+  border: 1px solid var(--pulse-accent);
+  border-radius: var(--pulse-radius);
+  background: #fff;
+  color: var(--pulse-accent);
+  font: 600 13px/1 inherit;
+  cursor: pointer;
+}
+.pulse-setup__cancel {
+  display: block;
+  margin: 10px auto 0;
+}

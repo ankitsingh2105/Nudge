@@ -20,6 +20,8 @@ export function App() {
   const [reauth, setReauth] = useState<ReauthState>(NO_REAUTH);
   const [showSettings, setShowSettings] = useState(false);
   const [setupMode, setSetupMode] = useState<'full' | 'inbox'>('full');
+  // Force the setup screen even when already configured (adding/updating an account).
+  const [forceSetup, setForceSetup] = useState(false);
 
   const loadFeed = useCallback(() => {
     void window.pulse.feed.list().then(setFeed);
@@ -67,15 +69,24 @@ export function App() {
 
       <main className="pulse-body">
         {showSettings ? (
-          <Settings onClose={() => setShowSettings(false)} />
+          <Settings
+            onClose={() => setShowSettings(false)}
+            onManage={() => {
+              setSetupMode('full');
+              setForceSetup(true);
+              setShowSettings(false);
+            }}
+          />
         ) : view === 'tasks' ? (
           <TaskView />
-        ) : !configured ? (
+        ) : !configured || forceSetup ? (
           <Setup
             mode={setupMode}
+            onCancel={configured ? () => setForceSetup(false) : undefined}
             onSaved={() => {
               setReauth(NO_REAUTH);
               setSetupMode('full');
+              setForceSetup(false);
               refresh();
               loadFeed();
             }}
@@ -96,7 +107,7 @@ export function App() {
                   className="pulse-banner__action"
                   onClick={() => {
                     setSetupMode(reauth.inbox && !reauth.slack ? 'inbox' : 'full');
-                    setConfigured(false);
+                    setForceSetup(true);
                   }}
                 >
                   Fix

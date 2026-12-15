@@ -85,3 +85,27 @@ describe('validateInboxComplete (fix 2: inbox-only re-auth)', () => {
     expect(r).toEqual({ ok: false, missing: ['authorization', 'sessionId'] });
   });
 });
+
+import { mergeCredentials } from '../src/shared/creds-core';
+
+describe('mergeCredentials (add one service without wiping the other)', () => {
+  const existing = {
+    slackToken: 's0',
+    clickupToken: 'c0',
+    clickupInbox: { workspaceId: 'w', authorization: 'a', csrf: 'c', sessionId: 's' },
+  };
+  test('keeps existing tokens + inbox when the input leaves them blank', () => {
+    expect(mergeCredentials({ slackToken: 'newS' }, existing)).toEqual({
+      slackToken: 'newS',
+      clickupToken: 'c0',
+      clickupInbox: existing.clickupInbox,
+    });
+  });
+  test('first-time save (no existing) just uses the input', () => {
+    expect(mergeCredentials({ clickupToken: 'pk' }, null)).toEqual({
+      slackToken: '',
+      clickupToken: 'pk',
+      clickupInbox: null,
+    });
+  });
+});

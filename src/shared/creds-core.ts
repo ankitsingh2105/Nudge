@@ -42,6 +42,21 @@ export function validateInboxComplete(inbox: Partial<ClickupInboxCreds>): InboxV
   return { ok: true, value };
 }
 
+/**
+ * Merge a setup-form submission over the existing stored credentials: a blank
+ * token keeps whatever was saved, so you can add Slack later without re-typing
+ * ClickUp (and vice-versa). A complete inbox block in the input replaces the
+ * stored one; anything less keeps the stored inbox.
+ */
+export function mergeCredentials(input: CredentialsInput, existing: Credentials | null): CredentialsInput {
+  const inbox = validateInboxComplete(input.clickupInbox ?? {});
+  return {
+    slackToken: clean(input.slackToken) || existing?.slackToken || '',
+    clickupToken: clean(input.clickupToken) || existing?.clickupToken || '',
+    clickupInbox: inbox.ok ? inbox.value : (existing?.clickupInbox ?? null),
+  };
+}
+
 export function validateCredentials(input: CredentialsInput): ValidateResult {
   const slackToken = clean(input.slackToken);
   const clickupToken = clean(input.clickupToken);
