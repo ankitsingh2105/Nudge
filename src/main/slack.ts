@@ -144,6 +144,7 @@ export function mapDmToNotification(
   channelId: string,
   selfId: string,
   authorName?: string,
+  title = 'Direct message',
 ): Notification | null {
   if (message.user === selfId) return null;
   if (message.bot_id || message.subtype) return null; // bots and join/leave/system
@@ -153,9 +154,9 @@ export function mapDmToNotification(
   return {
     id: `slack:${channelId}:${message.ts}`,
     source: 'slack',
-    title: 'Direct message',
+    title,
     preview: message.text,
-    author: authorName ?? message.user ?? 'Direct message',
+    author: authorName ?? message.user ?? title,
     tsMs: tsToMs(message.ts),
     openUrl: `https://slack.com/app_redirect?channel=${channelId}`,
     reply,
@@ -195,8 +196,82 @@ async function userName(token: string, userId: string | undefined): Promise<stri
   }
 }
 
-/** How many DM conversations are read per check (each is one API call). */
-const MAX_IMS = 20;
+/** A DM or group DM with a message in this window is read on every check. */
+const DM_HOT_MS = 3 * 24 * 60 * 60_000;
+const DM_HOT_MAX = 25;
+/** The quiet ones are read in turns, this many per check (each is one API call). */
+const DM_COLD_PER_CHECK = 30;
+
+/**
+ * Which conversations to read this check. Slack lists DMs in no useful order
+ * and one history call per DM is the only way to see new messages, so reading
+ * "the first 20" silently ignored everyone further down the list. Instead:
+ * conversations active in the last 3 days every time, and the rest in turns,
+ * so every DM is looked at within a few checks.
+ */
+export function pickDmsToRead(
+  ids: string[],
+  lastSeenMs: ReadonlyMap<string, number>,
+  cursor: number,
+  now: number,
+): { read: string[]; nextCursor: number } {
+  const hot = ids
+    .filter((id) => now - (lastSeenMs.get(id) ?? 0) < DM_HOT_MS)
+    .sort((a, b) => (lastSeenMs.get(b) ?? 0) - (lastSeenMs.get(a) ?? 0))
+    .slice(0, DM_HOT_MAX);
+  const cold = ids.filter((id) => !hot.includes(id));
+  if (cold.length === 0) return { read: hot, nextCursor: 0 };
+  const start = cursor % cold.length;
+  const take = Math.min(DM_COLD_PER_CHECK, cold.length);
+  const turn = Array.from({ length: take }, (_, i) => cold[(start + i) % cold.length]);
+  return { read: [...hot, ...turn], nextCursor: (start + take) % cold.length };
+}
+
+/** Newest message time per DM, and where the next turn of quiet DMs starts. */
+const dmLastSeenMs = new Map<string, number>();
+let dmCursor = 0;
+/** DMs Slack says are gone (left group, deactivated person): skipped from then on. */
+const deadDms = new Set<string>();
+/** The missing group-DM scope is said once, not on every check. */
+let mpimScopeReported = false;
+
+type SlackConversation = { id: string; user?: string; is_mpim?: boolean };
+
+/** Every DM (and group DM, when the token may read them) — up to 600. */
+async function listDms(
+  token: string,
+  report: (problem: string) => void,
+): Promise<SlackConversation[] | { reauth: true } | 'rate_limit' | null> {
+  let types = 'im,mpim';
+  const all: SlackConversation[] = [];
+  let cursor = '';
+  for (let page = 0; page < 3; page += 1) {
+    const res = await slackGet<SlackEnvelope & { channels?: SlackConversation[]; response_metadata?: { next_cursor?: string } }>(
+      token,
+      'conversations.list',
+      { types, limit: '200', exclude_archived: 'true', ...(cursor ? { cursor } : {}) },
+    );
+    const kind = classifySlackError(res);
+    if (kind === 'auth') return { reauth: true };
+    if (kind === 'rate_limit') return all.length > 0 ? all : 'rate_limit';
+    if (kind === 'other') {
+      // No group-DM scope on this token: keep the one-to-one DMs and say what to add.
+      if (res.error === 'missing_scope' && types !== 'im' && page === 0) {
+        if (!mpimScopeReported) report('group DMs need the mpim:read and mpim:history user scopes');
+        mpimScopeReported = true;
+        types = 'im';
+        page -= 1;
+        continue;
+      }
+      report(`conversations.list: ${res.error ?? 'failed'}`);
+      return all.length > 0 ? all : null;
+    }
+    all.push(...(res.channels ?? []));
+    cursor = res.response_metadata?.next_cursor ?? '';
+    if (!cursor) break;
+  }
+  return all;
+}
 
 /**
  * Mentions + DMs for this user, newest-first-ish (the poller re-sorts). On a
@@ -235,34 +310,39 @@ export async function fetchSlackNotifications(
     if (out.length > before) break; // the first query that finds mentions is enough
   }
 
-  // --- DMs via conversations.list(im) + conversations.history ---
-  const ims = await slackGet<SlackEnvelope & { channels?: { id: string; user?: string }[] }>(
-    token,
-    'conversations.list',
-    { types: 'im', limit: '50', exclude_archived: 'true' },
-  );
-  const imsKind = classifySlackError(ims);
-  if (imsKind === 'auth') return { reauth: true };
-  if (imsKind === 'rate_limit') return out;
-  if (imsKind === 'other') {
-    report(`conversations.list: ${ims.error ?? 'failed'}`);
-    return out;
-  }
+  // --- DMs and group DMs via conversations.list + conversations.history ---
+  const dms = await listDms(token, report);
+  if (dms === 'rate_limit' || dms === null) return out;
+  if (!Array.isArray(dms)) return dms;
+  const byId = new Map(dms.filter((c) => !deadDms.has(c.id)).map((c) => [c.id, c]));
+  const pick = pickDmsToRead([...byId.keys()], dmLastSeenMs, dmCursor, Date.now());
+  dmCursor = pick.nextCursor;
   let historyProblem: string | null = null;
-  for (const im of (ims.channels ?? []).slice(0, MAX_IMS)) {
+  for (const id of pick.read) {
+    const conv = byId.get(id);
+    if (conv === undefined) continue;
     const history = await slackGet<SlackEnvelope & { messages?: SlackDmMessage[] }>(token, 'conversations.history', {
-      channel: im.id,
+      channel: id,
       limit: '5',
     });
     const kind = classifySlackError(history);
     if (kind === 'rate_limit') break;
+    if (history.error === 'channel_not_found') {
+      // Listed but unreadable — a group you left or a deactivated person. Not a fault.
+      deadDms.add(id);
+      continue;
+    }
     if (kind !== 'ok') {
       historyProblem = `conversations.history: ${history.error ?? 'failed'}`;
       continue;
     }
+    const newest = history.messages?.[0];
+    if (newest !== undefined) dmLastSeenMs.set(id, tsToMs(newest.ts));
+    const title = conv.is_mpim ? 'Group message' : 'Direct message';
     for (const message of history.messages ?? []) {
-      if (mapDmToNotification(message, im.id, self.id) === null) continue;
-      const n = mapDmToNotification(message, im.id, self.id, await userName(token, message.user ?? im.user));
+      if (mapDmToNotification(message, id, self.id) === null) continue;
+      const author = await userName(token, message.user ?? conv.user);
+      const n = mapDmToNotification(message, id, self.id, author, title);
       if (n) out.push(n);
     }
   }

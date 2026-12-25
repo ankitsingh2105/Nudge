@@ -3,6 +3,7 @@ import {
   classifySlackError,
   isMutedSlackText,
   mapDmToNotification,
+  pickDmsToRead,
   mapMatchToNotification,
   mentionedUserIds,
   readableSlackText,
@@ -114,4 +115,29 @@ test('open links go straight to Slack in the browser, on the message thread', ()
   expect(slackWebUrl('T07S77K1HMM', 'C0BQKV1GNA2', '1798110319.078849')).toBe(
     'https://app.slack.com/client/T07S77K1HMM/C0BQKV1GNA2/thread/C0BQKV1GNA2-1798110319.078849',
   );
+});
+
+describe('pickDmsToRead', () => {
+  const ids = Array.from({ length: 100 }, (_, i) => `D${i}`);
+  const now = 1_000_000_000_000;
+
+  test('every DM is read within a few checks, not only the first 20', () => {
+    const seen = new Set<string>();
+    let cursor = 0;
+    for (let check = 0; check < 4; check += 1) {
+      const pick = pickDmsToRead(ids, new Map(), cursor, now);
+      pick.read.forEach((id) => seen.add(id));
+      cursor = pick.nextCursor;
+    }
+    expect(seen.size).toBe(100);
+  });
+
+  test('a DM far down the list that was active lately is read on every check', () => {
+    const last = new Map([['D97', now - 60_000]]);
+    for (const cursor of [0, 30, 60]) expect(pickDmsToRead(ids, last, cursor, now).read).toContain('D97');
+  });
+
+  test('a short list is read whole each time', () => {
+    expect(pickDmsToRead(['D1', 'D2'], new Map(), 0, now).read.sort()).toEqual(['D1', 'D2']);
+  });
 });
