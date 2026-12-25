@@ -60,6 +60,14 @@ export interface Task {
   completedAt: number | null;
 }
 
+/** What the edit form can change; a key left out means "leave as it is". */
+export interface TaskEdit {
+  title?: string;
+  /** A new alarm time, or null to remove the alarm. */
+  startAt?: number | null;
+  durationMs?: number;
+}
+
 /** A reminder the task loop should surface right now. */
 export interface TaskDue {
   type: 'start' | 'end';
@@ -104,6 +112,8 @@ export type BadgeSize = 'small' | 'medium' | 'large';
  * -in browser — the reference CLI uses exactly this shape.
  */
 export interface ClickupInboxCreds {
+  /** Regional frontdoor host, e.g. `frontdoor-prod-ap-southeast-2-2.clickup.com`. */
+  host: string;
   workspaceId: string;
   authorization: string;
   csrf: string;
@@ -140,6 +150,52 @@ export interface ReauthState {
   slack: boolean;
 }
 
+/** One occurrence of a calendar event (a repeating event yields one per occurrence). */
+export interface CalEvent {
+  /** Unique per occurrence: the event's UID plus this occurrence's start. */
+  id: string;
+  title: string;
+  startMs: number;
+  endMs: number;
+  allDay: boolean;
+  /** The link that joins the video call, or null if the event has none. */
+  joinUrl: string | null;
+  /** The event's page in Google Calendar, when it can be worked out. */
+  openUrl: string | null;
+  location: string;
+}
+
+/** How far a meeting's alarm has got. */
+export interface MeetingRing {
+  /** The meeting's start, kept so stale entries can be dropped. */
+  startMs: number;
+  nudges: number;
+  lastAt: number | null;
+  /** Joined or dismissed — it rings no more. */
+  acked: boolean;
+}
+
+/** What the calendar tab shows. Never carries the feed address. */
+export interface CalendarState {
+  /** Whether a calendar is connected, by either route. */
+  connected: boolean;
+  /** Where the events come from: Google sign-in, this Mac's own calendar accounts, or a pasted iCal address. */
+  source: 'google' | 'address' | 'mac' | null;
+  /** The calendar's name as the feed gives it (or the Mac's account names). */
+  name: string;
+  /** Today onwards, soonest first. */
+  events: CalEvent[];
+  /** Ids of the meetings ringing right now. */
+  ringing: string[];
+  /** Why the last fetch failed, or null if it worked (or none has run). */
+  error: string | null;
+  /** When the events were last fetched successfully (Unix ms), or null. */
+  fetchedAt: number | null;
+}
+
+/** Result of saving a calendar address. */
+export type CalendarSaveResult = { ok: true; state: CalendarState } | { ok: false; error: string };
+
 /** Per-machine app settings. */
 export interface AppSettings {
   pollSeconds: number;
@@ -147,10 +203,94 @@ export interface AppSettings {
   ringOnAlert: boolean;
   osNotification: boolean;
   theme: 'dark' | 'light';
+  /** Start Pulse when you log in to the Mac (packaged app only). */
+  launchAtLogin: boolean;
+  /** Ring and open the panel when a calendar meeting is about to start. */
+  meetingAlarm: boolean;
+  /** How many minutes before a meeting's start the alarm first rings. */
+  meetingLeadMin: number;
+  /** Ring at 10:00 and 11:00 every day as a reminder to look at the trending lists. */
+  trendingReminder: boolean;
+  /** The panel's accent colour. */
+  themeColor: import('./colors').ColorName;
+  /** The colour of the bot on the widget. */
+  botColor: import('./colors').ColorName;
 }
 
 /** A redacted credential status for the renderer. */
 export interface CredsStatus {
   configured: boolean;
   inboxConfigured: boolean;
+}
+
+/**
+ * What a source is actually doing, so an empty list is never ambiguous:
+ * `off` = no credential saved, `pending` = not checked yet, `ok` = last check
+ * worked, `error` = last check failed (detail says why), `reauth` = the
+ * credential was rejected.
+ */
+export type SourceState = 'off' | 'pending' | 'ok' | 'error' | 'reauth';
+
+export interface SourceStatus {
+  state: SourceState;
+  /** One human-readable line: who we are connected as, or what went wrong. */
+  detail: string;
+  /** Items this source contributed on its last successful check. */
+  count: number;
+  /** When it was last checked (Unix ms), or null if never. */
+  checkedAt: number | null;
+}
+
+export interface AppStatus {
+  slack: SourceStatus;
+  clickupAssigned: SourceStatus;
+  clickupMentions: SourceStatus;
+}
+
+/** Where a trending list comes from. */
+export type TrendingSource = 'github' | 'huggingface';
+
+export const TRENDING_SOURCES: TrendingSource[] = ['github', 'huggingface'];
+
+/** A link the user saved by hand: something they made and want one click away. */
+export interface Artifact {
+  id: string;
+  title: string;
+  url: string;
+  createdAt: number;
+}
+
+/** One repository on a trending list (GitHub's daily page, or Hugging Face's trending models). */
+export interface TrendingRepo {
+  /** 1-based position on the page. */
+  rank: number;
+  /** `owner/name`. */
+  fullName: string;
+  description: string;
+  language: string | null;
+  /** Total stars at the time of the snapshot. */
+  stars: number;
+  /** Stars gained in the last 24 hours, as GitHub reports it. */
+  starsToday: number;
+  url: string;
+  /** Hugging Face only: downloads in the last month. */
+  downloads?: number;
+}
+
+/** The top repos as they stood on one calendar day (local time). */
+export interface TrendingDay {
+  /** `YYYY-MM-DD`, local. */
+  day: string;
+  /** When this day's list was last refreshed (Unix ms). */
+  fetchedAt: number;
+  repos: TrendingRepo[];
+}
+
+/** What the trending tab shows: the stored days, newest first, plus the last fetch outcome. */
+export interface TrendingState {
+  days: TrendingDay[];
+  /** Why the last fetch failed, or null if it worked (or none has run). */
+  error: string | null;
+  /** When a fetch was last attempted (Unix ms), or null if never. */
+  checkedAt: number | null;
 }

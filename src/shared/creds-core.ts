@@ -14,15 +14,16 @@ function clean(value: string | undefined): string {
   return (value ?? '').trim();
 }
 
-/** Returns the inbox block only when all four session fields are present. */
+/** Returns the inbox block only when all session fields are present. */
 function normalizeInbox(inbox: Partial<ClickupInboxCreds> | null | undefined): ClickupInboxCreds | null {
   if (!inbox) return null;
+  const host = clean(inbox.host);
   const workspaceId = clean(inbox.workspaceId);
   const authorization = clean(inbox.authorization);
   const csrf = clean(inbox.csrf);
   const sessionId = clean(inbox.sessionId);
-  if (!workspaceId || !authorization || !csrf || !sessionId) return null;
-  return { workspaceId, authorization, csrf, sessionId };
+  if (!host || !workspaceId || !authorization || !csrf || !sessionId) return null;
+  return { host, workspaceId, authorization, csrf, sessionId };
 }
 
 export type InboxValidateResult =
@@ -32,6 +33,7 @@ export type InboxValidateResult =
 /** Validates a complete inbox block for the inbox-only re-auth flow. */
 export function validateInboxComplete(inbox: Partial<ClickupInboxCreds>): InboxValidateResult {
   const value: ClickupInboxCreds = {
+    host: clean(inbox.host),
     workspaceId: clean(inbox.workspaceId),
     authorization: clean(inbox.authorization),
     csrf: clean(inbox.csrf),

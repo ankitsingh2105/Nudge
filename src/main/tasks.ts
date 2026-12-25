@@ -7,8 +7,8 @@
 import { Notification as ElectronNotification } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { JsonStore } from './store';
-import { ackTask, collectDue, completeTask, extendTask, newTask, startTask } from './task-core';
-import type { Task, TaskDue } from '../shared/types';
+import { ackTask, collectDue, completeTask, editTask, extendTask, newTask, snoozeTask, startTask } from './task-core';
+import type { Task, TaskDue, TaskEdit } from '../shared/types';
 
 const store = new JsonStore<{ tasks?: Task[] }>('pulse-tasks');
 
@@ -66,8 +66,18 @@ export function ackTaskById(id: string): Task[] {
   return listTasks();
 }
 
+export function snoozeTaskById(id: string, ms: number): Task[] {
+  update(id, (t) => snoozeTask(t, ms, Date.now()));
+  return listTasks();
+}
+
 export function extendTaskById(id: string, durationMs: number): Task[] {
   update(id, (t) => extendTask(t, durationMs, Date.now()));
+  return listTasks();
+}
+
+export function editTaskById(id: string, edit: TaskEdit): Task[] {
+  update(id, (t) => editTask(t, edit));
   return listTasks();
 }
 
@@ -91,8 +101,8 @@ function announce(due: TaskDue): void {
   if (!ElectronNotification.isSupported()) return;
   const [title, body] =
     due.type === 'start'
-      ? ['Time to start 👋', due.task.title]
-      : ['Still on it?', `${due.task.title} — mark done, or extend?`];
+      ? ['⏰ Time to start', due.task.title]
+      : ['⏰ Time is up', `${due.task.title} — mark done, or extend?`];
   try {
     // silent:false (the default) plays the system notification sound.
     new ElectronNotification({ title, body, silent: false }).show();
@@ -114,7 +124,9 @@ function tick(): void {
 export function startTaskLoop(): void {
   stopTaskLoop();
   tick();
-  timer = setInterval(tick, 10_000); // check often so nags land close to their time
+  // Every second: the check is a cheap in-memory scan, and an alarm that lands
+  // up to 10s late (the old interval) reads as "the reminder did not fire".
+  timer = setInterval(tick, 1000);
 }
 
 export function stopTaskLoop(): void {

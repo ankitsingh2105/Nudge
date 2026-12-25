@@ -5,6 +5,15 @@ import type { BadgeSize } from './types';
 export const POLL_SECONDS_DEFAULT = 20;
 export const POLL_SECONDS_FLOOR = 10;
 
+/**
+ * How far back a notification may be and still show. Nothing older than two weeks
+ * surfaces (it was one; ClickUp tags from 8-12 days back went missing) — for Slack mentions/DMs and both ClickUp sources alike. Enforced
+ * centrally in the poller (see poller-core) so every source is clamped the same
+ * way; ClickUp's assigned fetch also passes it as an API-side date filter.
+ */
+export const RECENT_WINDOW_DAYS = 14;
+export const RECENT_WINDOW_MS = RECENT_WINDOW_DAYS * 86_400_000;
+
 /** API hosts. The ClickUp inbox host is private and resolved at runtime. */
 export const SLACK_API_BASE = 'https://slack.com/api';
 export const CLICKUP_API_BASE = 'https://api.clickup.com/api/v2';

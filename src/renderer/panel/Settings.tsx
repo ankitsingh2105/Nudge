@@ -1,27 +1,71 @@
-/** Settings: poll interval, sound, ring-on-new, OS notifications. */
+/** Settings: poll interval, sound, ring-on-new, OS notifications, and the way in to every account. Terminal style. */
 import { useEffect, useState } from 'react';
-import type { AppSettings } from '../../shared/types';
+import type { AppSettings, CalendarState } from '../../shared/types';
 import { POLL_SECONDS_FLOOR } from '../../shared/config';
+import { asColor, COLOR_NAMES, COLORS, type ColorName } from '../../shared/colors';
 
-export function Settings({ onClose, onManage }: { onClose: () => void; onManage: () => void }) {
+function Swatches({ value, onPick }: { value: ColorName; onPick: (c: ColorName) => void }) {
+  return (
+    <span className="pulse-swatches">
+      {COLOR_NAMES.map((c) => (
+        <button
+          key={c}
+          type="button"
+          className={`pulse-swatch ${c === value ? 'is-on' : ''}`}
+          style={{ background: COLORS[c].bot }}
+          aria-label={c}
+          aria-pressed={c === value}
+          title={c}
+          onClick={() => onPick(c)}
+        />
+      ))}
+    </span>
+  );
+}
+
+function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" className={`pulse-toggle ${on ? '' : 'is-off'}`} onClick={() => onChange(!on)}>
+      {on ? '[x]' : '[ ]'}
+    </button>
+  );
+}
+
+export function Settings({
+  onClose,
+  onManage,
+  onCalendar,
+  onThemeColor,
+}: {
+  /** The panel's accent colour was changed; apply it now. */
+  onThemeColor: (c: ColorName) => void;
+  onClose: () => void;
+  onManage: () => void;
+  /** Go to the calendar tab, where the calendar is connected. */
+  onCalendar: () => void;
+}) {
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [info, setInfo] = useState<{ packaged: boolean; version: string; hotkey: string } | null>(null);
+  const [calendar, setCalendar] = useState<CalendarState | null>(null);
 
   useEffect(() => {
     void window.pulse.settings.get().then(setSettings);
+    void window.pulse.app.info().then(setInfo);
+    void window.pulse.calendar.get().then(setCalendar);
   }, []);
 
   if (settings === null) return <div className="pulse-settings" />;
 
   function update(patch: Partial<AppSettings>) {
-    const next = { ...(settings as AppSettings), ...patch };
-    setSettings(next);
+    setSettings((prev) => (prev === null ? prev : { ...prev, ...patch }));
     void window.pulse.settings.set(patch);
   }
 
   return (
     <div className="pulse-settings">
+      <div className="pulse-settings__group">notifications</div>
       <label className="pulse-set-row">
-        <span>Check every</span>
+        <span>check every</span>
         <select
           value={settings.pollSeconds}
           onChange={(e) => update({ pollSeconds: Math.max(POLL_SECONDS_FLOOR, Number(e.target.value)) })}
@@ -32,29 +76,90 @@ export function Settings({ onClose, onManage }: { onClose: () => void; onManage:
           <option value={60}>1m</option>
         </select>
       </label>
+      <div className="pulse-set-row">
+        <span>macos notifications</span>
+        <Toggle on={settings.osNotification} onChange={(v) => update({ osNotification: v })} />
+      </div>
+      <div className="pulse-set-row">
+        <span>sound</span>
+        <Toggle on={settings.sound} onChange={(v) => update({ sound: v })} />
+      </div>
+      <div className="pulse-set-row">
+        <span>wave the badge</span>
+        <Toggle on={settings.ringOnAlert} onChange={(v) => update({ ringOnAlert: v })} />
+      </div>
 
-      <label className="pulse-set-row pulse-set-row--toggle">
-        <span>Wave on a new item</span>
-        <input type="checkbox" checked={settings.ringOnAlert} onChange={(e) => update({ ringOnAlert: e.target.checked })} />
-      </label>
-      <label className="pulse-set-row pulse-set-row--toggle">
-        <span>Play a sound</span>
-        <input type="checkbox" checked={settings.sound} onChange={(e) => update({ sound: e.target.checked })} />
-      </label>
-      <label className="pulse-set-row pulse-set-row--toggle">
-        <span>Show macOS notifications</span>
-        <input
-          type="checkbox"
-          checked={settings.osNotification}
-          onChange={(e) => update({ osNotification: e.target.checked })}
+      <div className="pulse-settings__group">colours</div>
+      <div className="pulse-set-row">
+        <span>theme colour</span>
+        <Swatches
+          value={asColor(settings.themeColor)}
+          onPick={(c) => {
+            update({ themeColor: c });
+            onThemeColor(c);
+          }}
         />
+      </div>
+      <div className="pulse-set-row">
+        <span>bot colour</span>
+        <Swatches value={asColor(settings.botColor)} onPick={(c) => update({ botColor: c })} />
+      </div>
+
+      <div className="pulse-settings__group">trending</div>
+      <div className="pulse-set-row">
+        <span>remind me at 10:00 and 11:00 to check trending</span>
+        <Toggle on={settings.trendingReminder} onChange={(v) => update({ trendingReminder: v })} />
+      </div>
+
+      <div className="pulse-settings__group">try the widget</div>
+      <div className="pulse-set-row pulse-set-row--demo">
+        {(['meeting', 'task', 'slack', 'clickup', 'trending'] as const).map((kind) => (
+          <button key={kind} type="button" className="pulse-ilnk" onClick={() => void window.pulse.widget.demo(kind)}>
+            {kind}
+          </button>
+        ))}
+      </div>
+
+      <div className="pulse-settings__group">meetings</div>
+      <div className="pulse-set-row">
+        <span>google calendar</span>
+        <button type="button" className="pulse-ilnk" onClick={onCalendar}>
+          {calendar?.connected ? `connected${calendar.name !== '' ? ` · ${calendar.name}` : ''}` : 'not connected — connect'}
+        </button>
+      </div>
+      <div className="pulse-set-row">
+        <span>ring before a calendar meeting</span>
+        <Toggle on={settings.meetingAlarm} onChange={(v) => update({ meetingAlarm: v })} />
+      </div>
+      <label className="pulse-set-row">
+        <span>first ring</span>
+        <select value={settings.meetingLeadMin} onChange={(e) => update({ meetingLeadMin: Number(e.target.value) })}>
+          <option value={0}>at the start</option>
+          <option value={1}>1 min before</option>
+          <option value={2}>2 min before</option>
+          <option value={5}>5 min before</option>
+          <option value={10}>10 min before</option>
+        </select>
       </label>
+
+      <div className="pulse-settings__group">app</div>
+      <div className="pulse-set-row">
+        <span>launch at login{info && !info.packaged ? ' (installed app only)' : ''}</span>
+        <Toggle on={settings.launchAtLogin} onChange={(v) => update({ launchAtLogin: v })} />
+      </div>
+      <div className="pulse-set-row">
+        <span>open pulse from anywhere</span>
+        <span className="pulse-set-value">{info?.hotkey ?? '⌥⌘P'}</span>
+      </div>
 
       <button type="button" className="pulse-set-connect" onClick={onManage}>
-        Connect / update accounts
+        connect / update slack &amp; clickup
+      </button>
+      <button type="button" className="pulse-set-connect" onClick={onCalendar}>
+        {calendar?.connected ? 'change google calendar' : 'connect google calendar'}
       </button>
       <button type="button" className="pulse-link" onClick={onClose}>
-        Done
+        done
       </button>
     </div>
   );

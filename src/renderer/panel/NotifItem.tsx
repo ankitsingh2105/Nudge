@@ -1,35 +1,18 @@
 /**
- * One feed row (compact): avatar, name, time, a context chip, a preview, and a
- * collapsed reply that expands on demand. The reply is driven by the pure
- * replyReducer so a send can't double-post and a failure keeps the text.
+ * One feed row, terminal style: "› name" with a green timestamp, a context
+ * line, a preview, and [r]/[o] keyboard-style actions. Reply expands into a
+ * mono prompt box. The reply is driven by the pure replyReducer so a send can't
+ * double-post and a failure keeps the text.
  */
 import { useReducer, useState } from 'react';
 import type { Notification } from '../../shared/types';
 import { initialReplyState, replyReducer } from './reply-reducer';
 import { timeAgo } from './time';
 
-const AV = [
-  'linear-gradient(135deg,#f472b6,#db2777)',
-  'linear-gradient(135deg,#60a5fa,#2563eb)',
-  'linear-gradient(135deg,#a78bfa,#7c3aed)',
-  'linear-gradient(135deg,#34d399,#059669)',
-  'linear-gradient(135deg,#fbbf24,#d97706)',
-  'linear-gradient(135deg,#f87171,#dc2626)',
-];
-function initials(s: string): string {
-  const w = s.trim().split(/\s+/);
-  return ((w[0]?.[0] ?? '') + (w[1]?.[0] ?? w[0]?.[1] ?? '')).toUpperCase() || '•';
-}
-function avColor(s: string): string {
-  let h = 0;
-  for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return AV[h % AV.length];
-}
-
 const OPEN_LABEL: Record<Notification['source'], string> = {
-  slack: 'Open',
-  clickup_mention: 'Open',
-  clickup_assigned: 'Open in ClickUp',
+  slack: 'open',
+  clickup_mention: 'open',
+  clickup_assigned: 'open in clickup',
 };
 
 export function NotifItem({ item }: { item: Notification }) {
@@ -50,52 +33,55 @@ export function NotifItem({ item }: { item: Notification }) {
   }
 
   return (
-    <article className="pulse-item">
+    <article className={`pulse-item pulse-item--${item.source}`}>
       <div className="pulse-item__row">
-        <span className="pulse-av" style={{ background: avColor(name) }}>
-          {initials(name)}
-        </span>
         <span className="pulse-item__who">{name}</span>
         <span className="pulse-item__when">{timeAgo(item.tsMs)}</span>
       </div>
 
-      {context && <span className={`pulse-chip ${isAssigned ? 'pulse-chip--status' : ''}`}>{context}</span>}
+      {context && <div className={`pulse-item__ctx ${isAssigned ? 'pulse-item__ctx--status' : ''}`}>{context}</div>}
       {showPreview && <p className="pulse-item__preview">{item.preview}</p>}
 
       <div className="pulse-item__acts">
         <button type="button" className="pulse-ilnk" onClick={() => setOpen((v) => !v)}>
-          ↩ Reply
+          <span className="pulse-key">[r]</span> reply
         </button>
         {item.openUrl && (
-          <button type="button" className="pulse-ilnk pulse-ilnk--mut" onClick={() => window.open(item.openUrl, '_blank')}>
-            ↗ {OPEN_LABEL[item.source]}
+          <button type="button" className="pulse-ilnk" onClick={() => window.open(item.openUrl, '_blank')}>
+            <span className="pulse-key">[o]</span> {OPEN_LABEL[item.source]}
           </button>
         )}
       </div>
 
       {open && (
         <div className="pulse-reply">
-          <textarea
-            className="pulse-reply__box"
-            placeholder="Reply…"
-            value={reply.text}
-            disabled={reply.status === 'sending'}
-            autoFocus
-            onChange={(e) => dispatch({ type: 'edit', text: e.target.value })}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void send();
-            }}
-          />
+          <div className="pulse-reply__prompt">
+            <textarea
+              className="pulse-reply__box"
+              placeholder="reply…"
+              value={reply.text}
+              disabled={reply.status === 'sending'}
+              autoFocus
+              onChange={(e) => dispatch({ type: 'edit', text: e.target.value })}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void send();
+                if (e.key === 'Escape') setOpen(false);
+              }}
+            />
+          </div>
           <div className="pulse-reply__row">
             {reply.status === 'error' && <span className="pulse-reply__error">{reply.error}</span>}
-            {reply.status === 'sent' && <span className="pulse-reply__sent">Sent ✓</span>}
+            {reply.status === 'sent' && <span className="pulse-reply__sent">sent ✓</span>}
+            <button type="button" className="pulse-reply__cancel" onClick={() => setOpen(false)}>
+              esc
+            </button>
             <button
               type="button"
               className="pulse-reply__send"
               disabled={reply.status === 'sending' || reply.text.trim() === ''}
               onClick={() => void send()}
             >
-              {reply.status === 'sending' ? 'Sending…' : 'Send'}
+              {reply.status === 'sending' ? 'sending…' : '⏎ send'}
             </button>
           </div>
         </div>

@@ -20,8 +20,7 @@ body {
   width: var(--pulse-badge-size);
   height: var(--pulse-badge-size);
   border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #8a5cff, #5a21d6 70%, #4a1fb8);
-  box-shadow: 0 3px 12px rgba(60, 20, 140, 0.35);
+  background: none;
   cursor: pointer;
   -webkit-app-region: no-drag;
   display: grid;
@@ -29,10 +28,98 @@ body {
 }
 
 .pulse-badge__face {
-  font-size: calc(var(--pulse-badge-size) * 0.5);
-  line-height: 1;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.2));
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   transition: transform 0.2s ease;
+}
+
+/* The creature: bobs, blinks, shuffles its legs and wiggles its arms, in pixel steps. */
+.pulse-pet {
+  fill: var(--pulse-bot, #22c55e);
+  shape-rendering: crispEdges;
+}
+.pulse-pet__eyes {
+  fill: #2b1a14;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pet-blink 4.2s steps(1) infinite;
+}
+.pulse-pet__top {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: pet-squish 1.6s ease-in-out infinite;
+}
+/* An alert: it hops and flaps fast. */
+.pulse-badge.is-alarming .pulse-pet,
+.pulse-badge.is-notifying .pulse-pet {
+  animation: pet-hop 0.4s steps(2) infinite;
+}
+.pulse-badge.is-alarming .pulse-pet__top,
+.pulse-badge.is-notifying .pulse-pet__top {
+  animation-duration: 0.4s;
+}
+
+@keyframes pet-squish {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.08, 0.86);
+  }
+}
+@keyframes pet-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+@keyframes pet-step {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes pet-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.15);
+  }
+}
+@keyframes pet-arm {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-24deg) translateY(-3px);
+  }
+}
+@keyframes pet-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-pet,
+  .pulse-pet * {
+    animation: none !important;
+  }
 }
 
 /* Count pip, top-right. Never animated — only shown/hidden. */
@@ -180,11 +267,89 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pulse-badge__dot,
+  .pulse-badge__ripple {
+    animation: none;
+  }
   .pulse-badge.is-notifying .pulse-badge__face,
   .pulse-badge.is-notifying .pulse-badge__hand,
   .pulse-badge.is-notifying .pulse-badge__bubble,
   .pulse-badge.is-notifying .pulse-badge__mail {
     animation-duration: 0.01ms;
     animation-iteration-count: 1;
+  }
+}
+
+/* ---------- Task alarm: a pulsing ring around the badge ---------- */
+.pulse-badge.is-alarming::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 3px solid var(--pulse-bot, #22c55e);
+  pointer-events: none;
+  animation: pulse-alarm-ring 1s ease-out infinite;
+}
+@keyframes pulse-alarm-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+/* ---------- What the alert is: a line of text next to the badge ---------- */
+.pulse-say {
+  position: fixed;
+  left: 4px;
+  right: 4px;
+  display: flex;
+  pointer-events: none;
+  -webkit-app-region: no-drag;
+  opacity: 0;
+  transform: translateY(6px) scale(0.9);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+.pulse-say.is-on {
+  opacity: 1;
+  transform: none;
+}
+.pulse-say__text {
+  max-width: 100%;
+  padding: 6px 9px;
+  border-radius: 12px;
+  background: #fff;
+  color: color-mix(in srgb, var(--pulse-bot, #22c55e) 55%, #000);
+  font: 700 11.5px/1.3 -apple-system, system-ui, sans-serif;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+body[data-corner^='bottom'] .pulse-say {
+  bottom: calc(var(--pulse-badge-size) + 18px);
+}
+body[data-corner^='top'] .pulse-say {
+  top: calc(var(--pulse-badge-size) + 18px);
+}
+body[data-corner$='right'] .pulse-say {
+  justify-content: flex-end;
+  text-align: right;
+}
+body[data-corner$='left'] .pulse-say {
+  justify-content: flex-start;
+}
+/* The line replaces the little "hi!" and the flying envelope — they would sit on top of it. */
+body.is-saying .pulse-badge__bubble,
+body.is-saying .pulse-badge__mail {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-say {
+    transition: none;
   }
 }

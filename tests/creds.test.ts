@@ -15,11 +15,12 @@ describe('validateCredentials', () => {
     });
   });
 
-  test('populates the inbox block when all four session fields are present', () => {
+  test('populates the inbox block when all session fields are present', () => {
     const result = validateCredentials({
       slackToken: 'xoxp-1',
       clickupToken: 'pk_1',
       clickupInbox: {
+        host: 'frontdoor-prod-x.clickup.com',
         workspaceId: '42',
         authorization: 'Bearer sess',
         csrf: 'csrf-tok',
@@ -32,6 +33,7 @@ describe('validateCredentials', () => {
         slackToken: 'xoxp-1',
         clickupToken: 'pk_1',
         clickupInbox: {
+          host: 'frontdoor-prod-x.clickup.com',
           workspaceId: '42',
           authorization: 'Bearer sess',
           csrf: 'csrf-tok',
@@ -77,12 +79,12 @@ import { validateInboxComplete } from '../src/shared/creds-core';
 describe('validateInboxComplete (fix 2: inbox-only re-auth)', () => {
   test('accepts a fully-filled inbox block', () => {
     expect(
-      validateInboxComplete({ workspaceId: '42', authorization: 'Bearer x', csrf: 'c', sessionId: 's' }),
-    ).toEqual({ ok: true, value: { workspaceId: '42', authorization: 'Bearer x', csrf: 'c', sessionId: 's' } });
+      validateInboxComplete({ host: 'fd.clickup.com', workspaceId: '42', authorization: 'Bearer x', csrf: 'c', sessionId: 's' }),
+    ).toEqual({ ok: true, value: { host: 'fd.clickup.com', workspaceId: '42', authorization: 'Bearer x', csrf: 'c', sessionId: 's' } });
   });
   test('lists the empty inbox fields when incomplete', () => {
     const r = validateInboxComplete({ workspaceId: '42', authorization: '', csrf: 'c', sessionId: '' });
-    expect(r).toEqual({ ok: false, missing: ['authorization', 'sessionId'] });
+    expect(r).toEqual({ ok: false, missing: ['host', 'authorization', 'sessionId'] });
   });
 });
 
@@ -92,7 +94,7 @@ describe('mergeCredentials (add one service without wiping the other)', () => {
   const existing = {
     slackToken: 's0',
     clickupToken: 'c0',
-    clickupInbox: { workspaceId: 'w', authorization: 'a', csrf: 'c', sessionId: 's' },
+    clickupInbox: { host: 'fd.clickup.com', workspaceId: 'w', authorization: 'a', csrf: 'c', sessionId: 's' },
   };
   test('keeps existing tokens + inbox when the input leaves them blank', () => {
     expect(mergeCredentials({ slackToken: 'newS' }, existing)).toEqual({

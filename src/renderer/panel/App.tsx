@@ -1,32 +1,60 @@
 /**
- * Panel root. A Feed / Tasks toggle at the top. Feed shows setup when there are
- * no credentials, else the three notification sections + re-auth banner. Tasks
- * is the local task/timer view and works with no credentials at all.
+ * Panel root. Six tabs — Slack, ClickUp, Tasks, Calendar, Trending, Artifacts — plus a settings screen.
+ * The Slack and ClickUp tabs show that source's notifications (and the setup /
+ * re-auth flow when creds are missing or stale). Tasks is the local task/timer
+ * view and works with no credentials at all; so does GitHub (trending repos,
+ * read from the public page). Calendar needs only the calendar's own private
+ * address, pasted on that tab.
  */
-import { useCallback, useEffect, useState } from 'react';
-import type { Notification, ReauthState } from '../../shared/types';
+import { useCallback, useEffect, useState, useRef } from 'react';
+import { asColor, COLORS, type ColorName } from '../../shared/colors';
+import type { AppStatus, CalendarState, Notification, NotifSource, ReauthState, SourceStatus, Task } from '../../shared/types';
+import { startOfLocalDay } from '../../shared/calendar-core';
 import { Setup } from './Setup';
 import { Feed } from './Feed';
 import { Settings } from './Settings';
 import { TaskView } from './TaskView';
+import { TrendingView } from './TrendingView';
+import { CalendarView } from './CalendarView';
+import { ArtifactsView } from './ArtifactsView';
 
-type View = 'feed' | 'tasks';
+type View = 'slack' | 'clickup' | 'tasks' | 'github' | 'calendar' | 'artifacts';
 const NO_REAUTH: ReauthState = { inbox: false, slack: false };
+const SLACK_SOURCES: NotifSource[] = ['slack'];
+const CLICKUP_SOURCES: NotifSource[] = ['clickup_mention', 'clickup_assigned'];
+const VIEWS: View[] = ['slack', 'clickup', 'tasks', 'github', 'calendar', 'artifacts'];
+
+/** A source that is not delivering — its tab gets a marker so it is visible from any tab. */
+const broken = (s: SourceStatus | undefined) => s !== undefined && s.state !== 'ok' && s.state !== 'pending';
 
 export function App() {
-  const [view, setView] = useState<View>('feed');
+  const [view, setView] = useState<View>('slack');
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [feed, setFeed] = useState<Notification[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [calendar, setCalendar] = useState<CalendarState | null>(null);
   const [reauth, setReauth] = useState<ReauthState>(NO_REAUTH);
+  const [status, setStatus] = useState<AppStatus | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [setupMode, setSetupMode] = useState<'full' | 'inbox'>('full');
   // Force the setup screen even when already configured (adding/updating an account).
   const [forceSetup, setForceSetup] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
-  const applyTheme = useCallback((t: 'dark' | 'light') => {
+  const accent = useRef<ColorName>('green');
+  const applyTheme = useCallback((t: 'dark' | 'light', color?: ColorName) => {
+    if (color !== undefined) accent.current = color;
     setTheme(t);
-    document.documentElement.setAttribute('data-theme', t);
+    const root = document.documentElement;
+    root.setAttribute('data-theme', t);
+    // Green is the stylesheet's own accent; any other colour overrides it.
+    if (accent.current === 'green') {
+      root.removeAttribute('data-accent');
+      root.style.removeProperty('--green');
+    } else {
+      root.setAttribute('data-accent', accent.current);
+      root.style.setProperty('--green', COLORS[accent.current][t]);
+    }
   }, []);
   const toggleTheme = () => {
     const next = theme === 'dark' ? 'light' : 'dark';
@@ -37,6 +65,9 @@ export function App() {
   const loadFeed = useCallback(() => {
     void window.pulse.feed.list().then(setFeed);
   }, []);
+  const loadTasks = useCallback(() => {
+    void window.pulse.tasks.list().then(setTasks);
+  }, []);
 
   const refresh = useCallback(() => {
     void window.pulse.creds.status().then((status) => setConfigured(status.configured));
@@ -45,40 +76,116 @@ export function App() {
   useEffect(() => {
     refresh();
     loadFeed();
+    loadTasks();
     void window.pulse.feed.pollNow().then(setFeed);
-    void window.pulse.settings.get().then((s) => applyTheme(s.theme));
+    void window.pulse.settings.get().then((s) => applyTheme(s.theme, asColor(s.themeColor)));
     window.pulse.panel.onRefresh(loadFeed);
     window.pulse.panel.onReauth(setReauth);
-  }, [refresh, loadFeed, applyTheme]);
+    window.pulse.tasks.onRefresh(loadTasks);
+    void window.pulse.status.get().then(setStatus);
+    window.pulse.status.onChange(setStatus);
+    void window.pulse.calendar.get().then(setCalendar);
+    window.pulse.calendar.onChange(setCalendar);
+    // An alarm brings the panel up on its own tab: Tasks for a task, Calendar for a meeting.
+    window.pulse.panel.onView((next) => {
+      if (!VIEWS.includes(next as View)) return;
+      setShowSettings(false);
+      setForceSetup(false);
+      setView(next as View);
+      loadTasks();
+      void window.pulse.calendar.get().then(setCalendar);
+    });
+  }, [refresh, loadFeed, loadTasks, applyTheme]);
 
   if (configured === null) return <div className="pulse-shell" />;
 
-  const needsReauth = reauth.inbox || reauth.slack;
+  const slackCount = feed.filter((n) => n.source === 'slack').length;
+  const clickupCount = feed.filter((n) => n.source !== 'slack').length;
+  const taskCount = tasks.filter((t) => t.status !== 'done').length;
+  // Meetings still to come (or under way) today.
+  const dayEnd = startOfLocalDay(Date.now()) + 86_400_000;
+  const meetingCount = (calendar?.events ?? []).filter((e) => !e.allDay && e.endMs > Date.now() && e.startMs < dayEnd).length;
+  // Only the optional private-inbox session still uses the banner; Slack and
+  // the ClickUp token report through their status line instead.
+  const needsReauth = reauth.inbox;
+  const slackBroken = broken(status?.slack);
+  const clickupBroken = broken(status?.clickupAssigned) || broken(status?.clickupMentions);
+  const openSetup = () => {
+    setSetupMode('full');
+    setForceSetup(true);
+  };
+  const openCalendar = () => {
+    setShowSettings(false);
+    setForceSetup(false);
+    setView('calendar');
+  };
+
+  // Switching tabs closes the connect screen: opened from Slack, it used to
+  // replace the working ClickUp list too until it was cancelled.
+  const tab = (id: View, label: string, count: number, warn = false) => (
+    <button type="button" className={`pulse-tab ${view === id && !showSettings ? 'is-active' : ''}`} onClick={() => { setView(id); setShowSettings(false); setForceSetup(false); }}>
+      {label}
+      {count > 0 && <span className="pulse-tab__n"> {count}</span>}
+      {warn && <span className="pulse-tab__warn" title="not connected"> !</span>}
+    </button>
+  );
+
+  const feedPane = (sources: NotifSource[]) =>
+    !configured || forceSetup ? (
+      <Setup
+        mode={setupMode}
+        onCalendar={openCalendar}
+        onCancel={configured ? () => setForceSetup(false) : undefined}
+        onSaved={() => {
+          setReauth(NO_REAUTH);
+          setSetupMode('full');
+          setForceSetup(false);
+          refresh();
+          loadFeed();
+        }}
+      />
+    ) : (
+      <>
+        {needsReauth && (
+          <div className="pulse-banner">
+            <span>clickup inbox session expired</span>
+            <button
+              type="button"
+              className="pulse-banner__action"
+              onClick={() => {
+                setSetupMode('inbox');
+                setForceSetup(true);
+              }}
+            >
+              fix
+            </button>
+          </div>
+        )}
+        <Feed items={feed} sources={sources} status={status} onConnect={openSetup} />
+      </>
+    );
 
   return (
     <div className="pulse-shell">
       <header className="pulse-titlebar">
         <div className="pulse-tabs">
-          <button
-            type="button"
-            className={`pulse-tab ${view === 'feed' ? 'is-active' : ''}`}
-            onClick={() => setView('feed')}
-          >
-            Feed
-          </button>
-          <button
-            type="button"
-            className={`pulse-tab ${view === 'tasks' ? 'is-active' : ''}`}
-            onClick={() => setView('tasks')}
-          >
-            Tasks
-          </button>
+          {tab('slack', 'slack', slackCount, slackBroken)}
+          {tab('clickup', 'clickup', clickupCount, clickupBroken)}
+          {tab('tasks', 'tasks', taskCount)}
+          {tab('calendar', 'cal', meetingCount)}
+          {tab('github', 'trend', 0)}
+          {tab('artifacts', 'art', 0)}
         </div>
         <div className="pulse-head-actions">
           <button type="button" className="pulse-theme" aria-label="Toggle theme" title="Toggle light/dark" onClick={toggleTheme}>
-            {theme === 'dark' ? '☀️' : '🌙'}
+            ◐
           </button>
-          <button type="button" className="pulse-gear" aria-label="Settings" onClick={() => setShowSettings((v) => !v)}>
+          <button
+            type="button"
+            className={`pulse-gear ${showSettings ? 'is-on' : ''}`}
+            aria-label="Settings"
+            onClick={() => setShowSettings((v) => !v)}
+          >
             ⚙
           </button>
         </div>
@@ -87,52 +194,28 @@ export function App() {
       <main className="pulse-body">
         {showSettings ? (
           <Settings
+            onThemeColor={(c) => applyTheme(theme, c)}
             onClose={() => setShowSettings(false)}
+            onCalendar={openCalendar}
             onManage={() => {
               setSetupMode('full');
               setForceSetup(true);
               setShowSettings(false);
+              setView('slack');
             }}
           />
         ) : view === 'tasks' ? (
           <TaskView />
-        ) : !configured || forceSetup ? (
-          <Setup
-            mode={setupMode}
-            onCancel={configured ? () => setForceSetup(false) : undefined}
-            onSaved={() => {
-              setReauth(NO_REAUTH);
-              setSetupMode('full');
-              setForceSetup(false);
-              refresh();
-              loadFeed();
-            }}
-          />
+        ) : view === 'github' ? (
+          <TrendingView />
+        ) : view === 'calendar' ? (
+          <CalendarView state={calendar} onState={setCalendar} />
+        ) : view === 'artifacts' ? (
+          <ArtifactsView />
+        ) : view === 'clickup' ? (
+          feedPane(CLICKUP_SOURCES)
         ) : (
-          <>
-            {needsReauth && (
-              <div className="pulse-banner">
-                <span>
-                  {reauth.inbox && reauth.slack
-                    ? 'Slack and ClickUp mentions need re-auth.'
-                    : reauth.inbox
-                      ? 'ClickUp mentions need re-auth.'
-                      : 'Slack needs re-auth.'}
-                </span>
-                <button
-                  type="button"
-                  className="pulse-banner__action"
-                  onClick={() => {
-                    setSetupMode(reauth.inbox && !reauth.slack ? 'inbox' : 'full');
-                    setForceSetup(true);
-                  }}
-                >
-                  Fix
-                </button>
-              </div>
-            )}
-            <Feed items={feed} />
-          </>
+          feedPane(SLACK_SOURCES)
         )}
       </main>
     </div>

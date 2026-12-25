@@ -11,6 +11,8 @@ import { openExternally } from './external';
 import { join } from 'node:path';
 import { BADGE_EDGE_GAP, BADGE_LAP, BADGE_PX, WIDGET_EDGE_GAP, widgetSizeFor } from '../shared/config';
 import { nearestDock } from './snap';
+import { JsonStore } from './store';
+import { log } from './log';
 import { cornerFor } from '../shared/types';
 import type { BadgeSize, WidgetEdge } from '../shared/types';
 
@@ -18,6 +20,21 @@ let widget: BrowserWindow | null = null;
 /** Default dock: bottom-right (edge 'bottom', ratio 1). */
 let edge: WidgetEdge = 'bottom';
 let offsetRatio = 1;
+
+/** Where you last parked the badge, so it is still there after a restart. */
+const dockStore = new JsonStore<{ dock?: { edge: WidgetEdge; offsetRatio: number } }>('pulse-ui');
+const EDGES: WidgetEdge[] = ['left', 'right', 'top', 'bottom'];
+
+function restoreDock(): void {
+  const saved = dockStore.get('dock');
+  if (!saved || !EDGES.includes(saved.edge) || typeof saved.offsetRatio !== 'number') return;
+  edge = saved.edge;
+  offsetRatio = Math.min(Math.max(saved.offsetRatio, 0), 1);
+}
+
+function saveDock(): void {
+  dockStore.set('dock', { edge, offsetRatio });
+}
 let windowSize = widgetSizeFor('medium');
 let badgePx = BADGE_PX.medium;
 
@@ -45,6 +62,7 @@ export function sendToWidget(channel: string, ...args: unknown[]): void {
 }
 
 export function createWidgetWindow(): BrowserWindow {
+  restoreDock();
   widget = new BrowserWindow({
     width: windowSize,
     height: windowSize,
@@ -58,6 +76,11 @@ export function createWidgetWindow(): BrowserWindow {
     skipTaskbar: true,
     hasShadow: false,
     ...(process.platform === 'darwin' ? { focusable: false } : {}),
+    // macOS swallows the first click on a window of an app that is not in
+    // front — it only brings the app forward. Without this, a click on the
+    // badge while you are working in another app did nothing, and only the
+    // second click opened the panel.
+    acceptFirstMouse: true,
     backgroundColor: '#00000000',
     show: false,
     webPreferences: {
@@ -125,11 +148,6 @@ function displayHere(): Electron.Display {
   return screen.getDisplayNearestPoint({ x: at.x + at.width / 2, y: at.y + at.height / 2 });
 }
 
-function floorY(): number {
-  const display = displayHere();
-  return display.bounds.y + display.bounds.height;
-}
-
 function workArea(): Electron.Rectangle {
   return displayHere().workArea;
 }
@@ -158,9 +176,12 @@ function positionFor(nextEdge: WidgetEdge, ratio: number): { x: number; y: numbe
         y: area.y + WIDGET_EDGE_GAP,
       };
     case 'bottom':
+      // The bottom of the WORK AREA, i.e. just above the Dock. Parked on the
+      // screen's true bottom edge the badge sat on top of the Dock, where a
+      // round 62px icon is indistinguishable from the app icons around it.
       return {
         x: Math.round(area.x + safe * (area.width - windowSize)),
-        y: floorY() - windowSize - WIDGET_EDGE_GAP,
+        y: area.y + area.height - windowSize - WIDGET_EDGE_GAP,
       };
   }
 }
@@ -178,6 +199,7 @@ export function setEdge(next: WidgetEdge): void {
   edge = next;
   applyPosition();
   announceDock();
+  saveDock();
 }
 
 export function getEdge(): WidgetEdge {
@@ -234,6 +256,7 @@ export function beginDrag(offsetX: number, offsetY: number): void {
       return;
     }
     if (Date.now() - startedAt > MAX_DRAG_MS) {
+      log('widget', 'drag never released — ended by the 60s safety timer');
       endDrag();
       return;
     }
@@ -255,6 +278,7 @@ export function endDrag(): void {
   offsetRatio = dock.offsetRatio;
   applyPosition();
   announceDock();
+  saveDock();
   dockListener?.(edge, offsetRatio);
 }
 

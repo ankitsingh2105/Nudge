@@ -1,12 +1,12 @@
 /**
  * Main entry: a menu-bar-only app (no Dock icon). It owns the tray, the two
- * windows, and the IPC surface the renderers talk through.
+ * windows, the global hotkey and the IPC surface the renderers talk through.
  *
- * Task 1 wires the shell only — tray + windows + panel toggle + widget
- * click-through and drag. The poll loop, credentials, feed and reply handlers
- * are added by later tasks.
+ * Because there is no Dock icon, "is Pulse even running?" has to be answerable
+ * at a glance: launching it opens the panel, the tray shows an icon with the
+ * unread count, and ⌥⌘P opens the panel from anywhere.
  */
-import { app, ipcMain, Menu, nativeImage, Tray } from 'electron';
+import { app, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray } from 'electron';
 import {
   beginDrag,
   createWidgetWindow,
@@ -16,32 +16,80 @@ import {
   setClickThrough,
   setEdge,
 } from './widget-window';
-import { closePanel, createPanelWindow, getPanel, onPanelHidden, sendToPanel, togglePanel } from './panel-window';
+import {
+  closePanel,
+  getPanel,
+  sendToPanel,
+  showPanel,
+  showPanelForAlarm,
+  showPanelOn,
+  togglePanel,
+} from './panel-window';
 import { credsStatus, loadCredentials, saveCredentials, updateInboxCreds } from './creds';
-import { getLastFeed, onNotifs, pollNow, restartPollLoop, startPollLoop } from './poller';
+import {
+  getLastFeed,
+  getStatus,
+  markAllSeen,
+  onNotifs,
+  onStatus,
+  pollNow,
+  reschedulePollLoop,
+  restartPollLoop,
+  startPollLoop,
+} from './poller';
 import { getSettings, setSettings } from './settings';
 import {
   ackTaskById,
   addTask,
   completeTaskById,
   deleteTaskById,
+  editTaskById,
   extendTaskById,
   listTasks,
   onTaskDue,
+  snoozeTaskById,
   startTaskById,
   startTaskLoop,
 } from './tasks';
+import { getTrending, onTrending, refreshTrending, startTrendingLoop } from './trending';
+import {
+  disconnectCalendar,
+  dismissMeeting,
+  getCalendar,
+  joinMeeting,
+  onCalendar,
+  onMeetingDue,
+  refreshCalendar,
+  setCalendarUrl,
+  startCalendarLoop,
+  connectGoogleCalendar,
+  connectGoogleFromFile,
+  connectMacCalendar,
+  openMacSettings,
+} from './calendar';
+import { onTrendingReminder, startReminderLoop } from './reminders';
+import { TRENDING_SOURCES } from '../shared/types';
+import { ALERT_KINDS, feedAlert, SAYS, VIEW_FOR, type AlertKind } from '../shared/widget-says';
+import { addArtifactLink, deleteArtifactLink, editArtifactLink, listArtifacts } from './artifacts';
 import { postSlackReply } from './slack';
 import { postClickupComment } from './clickup';
+import { openExternally } from './external';
+import { log, logPath } from './log';
 import type {
   AppSettings,
+  AppStatus,
   ClickupInboxCreds,
   CredentialsInput,
   CredsSaveResult,
   ReplyResult,
   ReplyTarget,
+  TaskEdit,
+  TrendingSource,
   WidgetEdge,
 } from '../shared/types';
+
+/** Opens the panel from anywhere, even when the badge is hidden behind a window. */
+const HOTKEY = 'Alt+Command+P';
 
 // A single instance only: a second launch should focus the first, not run twice.
 if (!app.requestSingleInstanceLock()) {
@@ -54,49 +102,97 @@ if (process.platform === 'darwin') app.dock?.hide();
 
 let tray: Tray | null = null;
 
-/** Whether the pointer is over the badge, and whether the panel is open. */
+/** Whether the pointer is over the badge itself. */
 let hovering = false;
-let panelOpen = false;
-
-/** Fake unread count for the "Test notification" tray action. */
-let testCount = 0;
 
 /**
- * The widget window is far larger than the visible badge, and transparent
- * everywhere else. Left solid it would eat clicks in that whole square, so it
- * ignores the mouse except while the pointer is over the badge or the panel is
- * open (so a click can reach the panel's own controls).
+ * The widget window is far larger than the visible badge, transparent
+ * everywhere else, and floats ABOVE the panel. So it must ignore the mouse
+ * unless the pointer is on the badge — and that holds while the panel is open
+ * too: the panel opens right beside the badge, so the window's invisible
+ * margin lies over the panel's edge (its "add" button and gear, with the badge
+ * docked top-right) and would swallow every click there.
  */
 function applyClickThrough(): void {
-  setClickThrough(!(hovering || panelOpen));
+  setClickThrough(!hovering);
+}
+
+/**
+ * The menu-bar icon: a dot inside a ring, drawn in code so no asset ships. It
+ * is a template image (alpha only), so macOS tints it for a light or dark bar.
+ */
+function trayIcon(): Electron.NativeImage {
+  const size = 36; // 18pt @2x
+  const centre = (size - 1) / 2;
+  const pixels = Buffer.alloc(size * size * 4);
+  // Coverage of a band between two radii, with a 1px soft edge.
+  const band = (d: number, inner: number, outer: number): number =>
+    Math.max(0, Math.min(1, d - inner + 0.5)) * Math.max(0, Math.min(1, outer - d + 0.5));
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const d = Math.hypot(x - centre, y - centre);
+      const alpha = Math.max(band(d, 0, 6), band(d, 11, 14.5));
+      pixels[(y * size + x) * 4 + 3] = Math.round(alpha * 255); // BGR stay 0 (black)
+    }
+  }
+  const image = nativeImage.createFromBitmap(pixels, { width: size, height: size, scaleFactor: 2 });
+  image.setTemplateImage(true);
+  return image;
 }
 
 function buildTray(): void {
-  // An empty image + a menu-bar title avoids shipping an icon asset for the
-  // scaffold; a real template icon arrives with the widget artwork (Task 8).
   try {
-    tray = new Tray(nativeImage.createEmpty());
-    if (process.platform === 'darwin') tray.setTitle('Pulse');
+    tray = new Tray(trayIcon());
   } catch {
-    // Some platforms reject an empty image; a real icon lands later.
-    return;
+    // An unusable image must not stop the app; fall back to a text item.
+    try {
+      tray = new Tray(nativeImage.createEmpty());
+      tray.setTitle('Pulse');
+    } catch {
+      return;
+    }
   }
-  tray.setToolTip('Pulse');
+  tray.setToolTip('Pulse — ⌥⌘P to open');
   tray.on('click', () => togglePanel());
   refreshTrayMenu();
+}
+
+/** When the badge last opened or closed the panel, and how soon a second click counts as the same one. */
+let lastBadgeClickAt = 0;
+const DOUBLE_CLICK_MS = 400;
+
+/** The tab the next click on the badge should open: set by an alert, used once, stale after ten minutes. */
+let alertTab: { view: string; at: number } | null = null;
+const ALERT_TAB_MS = 10 * 60_000;
+
+/**
+ * Tell the widget about an alert. It shows the line next to the badge and moves
+ * the way it does for an alarm. Meetings, tasks and the trending reminder also
+ * sound the alarm whatever the sound setting says — you asked to be reminded;
+ * a new Slack/ClickUp item honours the sound and ring-on-new settings.
+ */
+function announce(kind: AlertKind, text: string = SAYS[kind], view: string = VIEW_FOR[kind]): void {
+  alertTab = { view, at: Date.now() };
+  if (kind === 'slack' || kind === 'clickup') sendToWidget('widget:alert', { text });
+  else sendToWidget('widget:alarm', text);
+  log('widget', `said: ${text}`);
+}
+
+function setTrayCount(unread: number): void {
+  if (tray === null || process.platform !== 'darwin') return;
+  tray.setTitle(unread > 0 ? ` ${unread > 99 ? '99+' : unread}` : '');
 }
 
 function refreshTrayMenu(): void {
   if (tray === null) return;
   const menu = Menu.buildFromTemplate([
-    { label: 'Open Pulse', click: () => togglePanel() },
-    { label: 'Check for updates now', click: () => void pollNow() },
+    { label: 'Open Pulse', accelerator: HOTKEY, click: () => showPanel() },
+    { label: 'Check for updates now', click: () => void pollNow(true) },
     {
-      label: 'Test notification',
+      label: 'Test alarm',
       click: () => {
-        testCount += 1;
-        sendToWidget('widget:count', testCount);
-        sendToWidget('widget:alert');
+        showPanelForAlarm();
+        sendToWidget('widget:alarm', 'hi! this is a test alarm');
       },
     },
     { type: 'separator' },
@@ -107,10 +203,21 @@ function refreshTrayMenu(): void {
         click: () => setEdge(edge),
       })),
     },
+    { label: 'Show log file', click: () => shell.showItemInFolder(logPath()) },
     { type: 'separator' },
     { label: 'Quit Pulse', role: 'quit' },
   ]);
   tray.setContextMenu(menu);
+}
+
+/** Registering a login item only makes sense for the installed app, not `npm run dev`. */
+function applyLaunchAtLogin(enabled: boolean): void {
+  if (!app.isPackaged) return;
+  try {
+    app.setLoginItemSettings({ openAtLogin: enabled });
+  } catch (err) {
+    log('app', `could not set launch-at-login: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 function registerIpc(): void {
@@ -145,11 +252,19 @@ function registerIpc(): void {
     }
   });
 
+  ipcMain.handle('status:get', (): AppStatus => getStatus());
+  // A real, un-throttled check of every source — "did my token work?".
+  ipcMain.handle('status:check', async (): Promise<AppStatus> => {
+    await pollNow(true);
+    return getStatus();
+  });
+
   ipcMain.handle('settings:get', () => getSettings());
   ipcMain.handle('settings:set', (_e, patch: Partial<AppSettings>): AppSettings => {
     const next = setSettings(patch);
     sendToWidget('widget:settings', next);
-    restartPollLoop(); // picks up a new poll interval
+    if (patch.pollSeconds !== undefined) reschedulePollLoop();
+    if (patch.launchAtLogin !== undefined) applyLaunchAtLogin(next.launchAtLogin);
     return next;
   });
 
@@ -158,16 +273,57 @@ function registerIpc(): void {
     addTask(title, startAt, durationMs),
   );
   ipcMain.handle('tasks:ack', (_e, id: string) => ackTaskById(id));
+  ipcMain.handle('tasks:snooze', (_e, id: string, ms: number) => snoozeTaskById(id, ms));
   ipcMain.handle('tasks:start', (_e, id: string, durationMs: number) => startTaskById(id, durationMs));
   ipcMain.handle('tasks:extend', (_e, id: string, durationMs: number) => extendTaskById(id, durationMs));
+  ipcMain.handle('tasks:edit', (_e, id: string, edit: TaskEdit) => editTaskById(id, edit));
   ipcMain.handle('tasks:complete', (_e, id: string) => completeTaskById(id));
   ipcMain.handle('tasks:delete', (_e, id: string) => deleteTaskById(id));
 
+  ipcMain.handle('trending:get', (_e, source: TrendingSource) => getTrending(source));
+  // Opening the tab refreshes only when today's list is due; the button forces it.
+  ipcMain.handle('trending:refresh', (_e, source: TrendingSource, force: boolean) => refreshTrending(source, force === true));
+
+  ipcMain.handle('artifacts:list', () => listArtifacts());
+  ipcMain.handle('artifacts:add', (_e, title: string, link: string) => addArtifactLink(title, link));
+  ipcMain.handle('artifacts:edit', (_e, id: string, title: string, link: string) => editArtifactLink(id, title, link));
+  ipcMain.handle('artifacts:delete', (_e, id: string) => deleteArtifactLink(id));
+
+  ipcMain.handle('calendar:get', () => getCalendar());
+  ipcMain.handle('calendar:refresh', (_e, force: boolean) => refreshCalendar(force === true, force === true));
+  ipcMain.handle('calendar:signInGoogleFromFile', () => connectGoogleFromFile());
+  ipcMain.handle('calendar:useMac', () => connectMacCalendar());
+  ipcMain.handle('calendar:signInGoogle', (_e, clientId: string, clientSecret: string) =>
+    connectGoogleCalendar(String(clientId ?? ''), String(clientSecret ?? '')),
+  );
+  ipcMain.handle('calendar:openMacSettings', (_e, which: string) => openMacSettings(which === 'privacy' ? 'privacy' : 'accounts'));
+  ipcMain.handle('calendar:setUrl', (_e, url: string) => setCalendarUrl(String(url ?? '')));
+  ipcMain.handle('calendar:disconnect', () => disconnectCalendar());
+  ipcMain.handle('calendar:join', (_e, id: string) => joinMeeting(id));
+  ipcMain.handle('calendar:dismiss', (_e, id: string) => dismissMeeting(id));
+
   ipcMain.handle('panel:toggle', () => togglePanel());
   ipcMain.handle('panel:close', () => closePanel());
+  ipcMain.handle('app:openExternal', (_e, url: string) => openExternally(url));
+  ipcMain.handle('app:info', () => ({ packaged: app.isPackaged, version: app.getVersion(), hotkey: '⌥⌘P' }));
 
   ipcMain.on('widget:openPanel', () => {
-    togglePanel();
+    // A double-click is one request: the second click must not shut the
+    // panel the first one just opened.
+    const now = Date.now();
+    if (now - lastBadgeClickAt < DOUBLE_CLICK_MS) return;
+    lastBadgeClickAt = now;
+    const open = getPanel()?.isVisible() === true;
+    // Right after an alert, the click answers it: open on the tab it was about.
+    const tab = !open && alertTab !== null && Date.now() - alertTab.at < ALERT_TAB_MS ? alertTab.view : null;
+    alertTab = null;
+    log('widget', `badge clicked — panel was ${open ? 'open, closing' : tab !== null ? `closed, opening on ${tab}` : 'closed, opening'}`);
+    if (tab !== null) showPanelOn(tab);
+    else togglePanel();
+  });
+  // "Show me what each alert looks like" — runs the same code a real alert does.
+  ipcMain.handle('widget:demo', (_e, kind: string) => {
+    if (ALERT_KINDS.includes(kind as AlertKind)) announce(kind as AlertKind);
   });
   ipcMain.on('widget:hover', (_e, isHovering: boolean) => {
     hovering = isHovering;
@@ -179,10 +335,15 @@ function registerIpc(): void {
 }
 
 app.whenReady().then(() => {
+  log('app', `start v${app.getVersion()} packaged=${app.isPackaged}`);
   registerIpc();
   const widget = createWidgetWindow();
   buildTray();
   applyClickThrough();
+
+  if (!globalShortcut.register(HOTKEY, () => showPanel())) {
+    log('app', `hotkey ${HOTKEY} is taken by another app`);
+  }
 
   // Push the saved sound/ring preferences to the widget once it has loaded.
   widget.webContents.once('did-finish-load', () => sendToWidget('widget:settings', getSettings()));
@@ -191,37 +352,71 @@ app.whenReady().then(() => {
   // could replace the timer without touching this.
   onNotifs((fresh, unread, reauth) => {
     sendToWidget('widget:count', unread);
+    setTrayCount(unread);
     sendToPanel('panel:refresh');
     // Send the reauth state every poll (including all-false) so a transient
     // 401 that recovers clears the banner instead of leaving it stuck up.
     sendToPanel('panel:reauth', reauth);
-    if (fresh.length > 0) sendToWidget('widget:alert');
+    const alert = feedAlert(fresh.map((n) => n.source));
+    if (alert !== null) announce(alert.view === VIEW_FOR.slack ? 'slack' : 'clickup', alert.text, alert.view);
   });
+  onStatus((status) => sendToPanel('panel:status', status));
 
-  // A due task reminder waves the badge and refreshes the panel's task list.
+  // A due task is an ALARM: the panel comes on screen on the Tasks tab (without
+  // stealing focus) and the widget rings — regardless of the feed sound/ring
+  // settings, because you explicitly asked to be reminded.
   onTaskDue(() => {
-    // force: a task reminder always waves AND chimes, regardless of the feed
-    // sound/ring settings — you explicitly asked to be reminded.
-    sendToWidget('widget:alert', { force: true });
+    showPanelForAlarm();
+    announce('task');
     sendToPanel('tasks:refresh');
   });
 
   // Start polling (no-op each tick until credentials exist) and the task loop.
   startPollLoop();
   startTaskLoop();
+  onTrending((source, state) => sendToPanel('trending:state', source, state));
+  startTrendingLoop();
 
-  // The panel can be shown before the widget decides it is hovered, so track
-  // its open/closed state for the click-through calculation.
-  onPanelHidden(() => {
-    panelOpen = false;
-    applyClickThrough();
+  // A meeting about to start is an alarm too: the panel comes up on the
+  // Calendar tab with the join button, and the widget rings.
+  onCalendar((state) => sendToPanel('calendar:state', state));
+  onMeetingDue(() => {
+    showPanelForAlarm('calendar');
+    announce('meeting');
   });
+  startCalendarLoop();
+
+  // 10:00 and 11:00 every day: fetch today's lists and ring like an alarm. The
+  // panel stays shut — the widget says why, and a click on it opens the tab.
+  onTrendingReminder(() => {
+    for (const source of TRENDING_SOURCES) void refreshTrending(source, true);
+    announce('trending');
+  });
+  startReminderLoop();
+  applyLaunchAtLogin(getSettings().launchAtLogin);
+
+  // Launched by hand → show the panel, so starting Pulse visibly does something.
+  // (Started silently at login → stay in the menu bar.)
+  let atLogin = false;
+  try {
+    atLogin = app.getLoginItemSettings().wasOpenedAtLogin === true;
+  } catch {
+    atLogin = false;
+  }
+  if (!atLogin) showPanel();
 });
 
 app.on('second-instance', () => {
-  const panel = getPanel();
-  if (panel) togglePanel();
-  else createPanelWindow();
+  log('app', 'launched again — showing the panel');
+  showPanel();
+});
+
+// Opening Pulse from Spotlight, Launchpad or Finder while it is already running
+// arrives here on macOS, not as a second instance. Without this nothing opened.
+app.on('activate', () => {
+  if (!app.isReady()) return;
+  log('app', 'opened again while running — showing the panel');
+  showPanel();
 });
 
 // Menu-bar app: closing all windows must NOT quit it. It lives in the tray.
@@ -229,16 +424,14 @@ app.on('window-all-closed', () => {
   // Intentionally empty.
 });
 
-// Keep the click-through state honest when the panel appears.
+// Focusing the panel means you have looked at it: clear the unread count.
 app.on('browser-window-focus', () => {
   const panel = getPanel();
-  if (panel && panel.isVisible()) {
-    panelOpen = true;
-    applyClickThrough();
-  }
+  if (panel && panel.isVisible()) markAllSeen();
 });
 
-// Guard against the widget being torn down unexpectedly during dev reloads.
 app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  // Guard against the widget being torn down unexpectedly during dev reloads.
   getWidget()?.destroy();
 });

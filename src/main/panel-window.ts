@@ -3,13 +3,15 @@
  * frameless window positioned next to the widget so it reads as having opened
  * from it. Adapted from digistay-desktop; only the external-link helper differs.
  */
-import { BrowserWindow, screen } from 'electron';
+import { app, BrowserWindow, screen } from 'electron';
 import { openExternally } from './external';
 import { join } from 'node:path';
 import { getBadgeBounds } from './widget-window';
+import { log } from './log';
 
 let panel: BrowserWindow | null = null;
-const PANEL_W = 390;
+// Wide enough for six tabs with their counts (it was 390 with four).
+const PANEL_W = 460;
 const PANEL_H = 580;
 
 function panelSize(area: { width: number; height: number }): { width: number; height: number } {
@@ -18,6 +20,11 @@ function panelSize(area: { width: number; height: number }): { width: number; he
     height: Math.min(PANEL_H, Math.max(360, Math.round(area.height * 0.72))),
   };
 }
+
+let quitting = false;
+app.on('before-quit', () => {
+  quitting = true;
+});
 
 export function getPanel(): BrowserWindow | null {
   return panel !== null && !panel.isDestroyed() ? panel : null;
@@ -54,6 +61,50 @@ export function togglePanel(): void {
     return;
   }
   createPanelWindow();
+}
+
+/** Show the panel (never hide it) — for a launch, a hotkey, or a second instance. */
+export function showPanel(): void {
+  if (getPanel() !== null && panel !== null && panel.isVisible()) {
+    panel.focus();
+    return;
+  }
+  togglePanel();
+}
+
+/** The view the panel should open on once its renderer has loaded. */
+let pendingView: string | null = null;
+
+/**
+ * Put the panel on screen for an alarm, on the tab that is ringing (Tasks for a
+ * task, Calendar for a meeting), WITHOUT taking keyboard focus — an alarm must
+ * be impossible to miss but must not eat the keystrokes you are in the middle
+ * of typing somewhere else.
+ */
+export function showPanelForAlarm(view: 'tasks' | 'calendar' = 'tasks'): void {
+  const existing = getPanel();
+  if (existing === null) {
+    pendingView = view;
+    createPanelWindow(true);
+    return;
+  }
+  sendToPanel('panel:view', view);
+  if (existing.isVisible()) return;
+  positionNextToWidget();
+  joinCurrentSpace();
+  existing.showInactive();
+  markShown();
+}
+
+/** Open the panel on a given tab — what a click on the badge does right after an alert. */
+export function showPanelOn(view: string): void {
+  if (getPanel() === null) {
+    pendingView = view;
+    createPanelWindow();
+    return;
+  }
+  sendToPanel('panel:view', view);
+  showPanel();
 }
 
 /** Re-join the panel to the CURRENT Space every time it is shown (macOS). */
@@ -94,7 +145,7 @@ function positionNextToWidget(): void {
   });
 }
 
-export function createPanelWindow(): BrowserWindow {
+export function createPanelWindow(inactive = false): BrowserWindow {
   panel = new BrowserWindow({
     width: PANEL_W,
     height: PANEL_H,
@@ -117,7 +168,10 @@ export function createPanelWindow(): BrowserWindow {
     openExternally(url);
     return { action: 'deny' };
   });
+  // Closing the panel only hides it — except while the app is quitting, when
+  // vetoing the close would veto the quit itself and leave Pulse unkillable.
   panel.on('close', (event) => {
+    if (quitting) return;
     if (panel && !panel.isDestroyed()) {
       event.preventDefault();
       panel.hide();
@@ -125,9 +179,11 @@ export function createPanelWindow(): BrowserWindow {
   });
   panel.on('blur', () => {
     if (Date.now() - shownAt < BLUR_GRACE_MS) return;
+    if (getPanel()?.isVisible()) log('panel', 'lost focus — hidden');
     getPanel()?.hide();
   });
   panel.on('hide', () => onHidden?.());
+  panel.on('show', () => onShown?.());
 
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (devUrl) {
@@ -136,10 +192,21 @@ export function createPanelWindow(): BrowserWindow {
     void panel.loadFile(join(__dirname, '../renderer/panel/index.html'));
   }
 
+  panel.webContents.on('did-finish-load', () => {
+    if (pendingView === null) return;
+    sendToPanel('panel:view', pendingView);
+    pendingView = null;
+  });
+
   const reveal = (): void => {
     if (panel === null || panel.isDestroyed() || panel.isVisible()) return;
     positionNextToWidget();
     joinCurrentSpace();
+    if (inactive) {
+      panel.showInactive();
+      markShown();
+      return;
+    }
     panel.show();
     markShown();
     panel.focus();
@@ -150,9 +217,14 @@ export function createPanelWindow(): BrowserWindow {
 }
 
 let onHidden: (() => void) | null = null;
+let onShown: (() => void) | null = null;
 
 export function onPanelHidden(fn: () => void): void {
   onHidden = fn;
+}
+
+export function onPanelShown(fn: () => void): void {
+  onShown = fn;
 }
 
 export function closePanel(): void {

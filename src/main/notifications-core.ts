@@ -10,6 +10,17 @@
 import { NOTIF_SOURCES } from '../shared/types';
 import type { HighWaterMarks, Notification, NotifSource } from '../shared/types';
 
+/**
+ * Drop time-stream items older than the recency window: Slack mentions/DMs and
+ * ClickUp mentions, where "only the last week" makes sense. Assigned tasks are a
+ * live to-do list, not a stream — a still-open task stays however old it is — so
+ * `clickup_assigned` is exempt (completed ones are filtered at the source).
+ */
+export function filterRecent(items: Notification[], nowMs: number, windowMs: number): Notification[] {
+  const cutoff = nowMs - windowMs;
+  return items.filter((item) => item.source === 'clickup_assigned' || item.tsMs >= cutoff);
+}
+
 /** Dedupe by id (first seen wins) and sort newest-first. */
 export function mergeAndSort(lists: Notification[][]): Notification[] {
   const byId = new Map<string, Notification>();

@@ -94,3 +94,105 @@ describe('manual + extend', () => {
     expect(completeTask(newTask('t1', 'x', null, HALF_HOUR, T0), T0 + 5).status).toBe('done');
   });
 });
+
+import { snoozeTask } from '../src/main/task-core';
+
+describe('snoozeTask', () => {
+  const T = 1_800_000_000_000;
+  test('a ringing start alarm is pushed back and rings again at the new time', () => {
+    const ringing = collectDue([newTask('1', 'write report', T, 3_600_000, T - 10_000)], T).tasks[0];
+    expect(ringing.startNudges).toBe(1);
+
+    const snoozed = snoozeTask(ringing, 300_000, T + 5_000);
+    expect(snoozed).toMatchObject({ status: 'scheduled', startAt: T + 305_000, startNudges: 0, startAcked: false, endAt: null });
+
+    expect(collectDue([snoozed], T + 60_000).due).toEqual([]); // quiet while snoozed
+    expect(collectDue([snoozed], T + 305_000).due.map((d) => d.type)).toEqual(['start']);
+  });
+
+  test('a ringing end alarm re-opens the work window instead', () => {
+    const active = startTask(newTask('1', 'write report', null, 60_000, T), 60_000, T);
+    const snoozed = snoozeTask(active, 300_000, T + 61_000);
+    expect(snoozed).toMatchObject({ status: 'active', endAt: T + 361_000, endNudges: 0, endAcked: false });
+  });
+});
+
+describe('a finished task is silent', () => {
+  const T = 1_800_000_000_000;
+
+  test('marking a ringing start alarm done stops it, without a separate acknowledge', () => {
+    const ringing = collectDue([newTask('1', 'opo', T, 3_600_000, T - 10_000)], T).tasks[0];
+    const done = completeTask(ringing, T + 5_000);
+
+    for (const later of [T + NAG_GAP_MS, T + 5 * NAG_GAP_MS, T + 3_600_000 + NAG_GAP_MS]) {
+      const result = collectDue([done], later);
+      expect(result.due).toEqual([]);
+      expect(result.tasks[0]).toEqual(done); // untouched: no nudge counted, not re-activated
+    }
+  });
+
+  test('marking a task done before its time means it never rings', () => {
+    const done = completeTask(newTask('1', 'opo', T + 60_000, 3_600_000, T), T + 1_000);
+    const result = collectDue([done], T + 120_000);
+    expect(result.due).toEqual([]);
+    expect(result.tasks[0].status).toBe('done');
+  });
+});
+
+import { editTask } from '../src/main/task-core';
+
+describe('editTask', () => {
+  const T = 1_800_000_000_000;
+  const HOUR = 3_600_000;
+
+  test('renames a task, trimmed, and changes nothing else', () => {
+    const task = newTask('1', 'earger loading', null, HOUR, T);
+    expect(editTask(task, { title: '  eager loading ' })).toEqual({ ...task, title: 'eager loading' });
+  });
+
+  test('an empty title keeps the old one', () => {
+    const task = newTask('1', 'keep me', null, HOUR, T);
+    expect(editTask(task, { title: '   ' }).title).toBe('keep me');
+  });
+
+  test('a plain to-do given a time rings at that time', () => {
+    const edited = editTask(newTask('1', 'x', null, HOUR, T), { startAt: T + 600_000 });
+    expect(edited.startAt).toBe(T + 600_000);
+    expect(collectDue([edited], T + 599_000).due).toEqual([]);
+    expect(collectDue([edited], T + 600_000).due.map((d) => d.type)).toEqual(['start']);
+  });
+
+  test('moving the time re-arms the alarm for the new time', () => {
+    const task = { ...newTask('1', 'x', T + 60_000, HOUR, T), startNudges: 3, startAcked: true, lastNudgeAt: T };
+    const edited = editTask(task, { startAt: T + 900_000 });
+    expect(edited).toMatchObject({ startAt: T + 900_000, startNudges: 0, startAcked: false, lastNudgeAt: null });
+  });
+
+  test('removing the time makes it a plain to-do that never rings', () => {
+    const edited = editTask(newTask('1', 'x', T + 60_000, HOUR, T), { startAt: null });
+    expect(edited.startAt).toBeNull();
+    expect(collectDue([edited], T + 10 * HOUR)).toEqual({ due: [], tasks: [edited] });
+  });
+
+  test('saving the same time does not reset an alarm already answered', () => {
+    const task = { ...newTask('1', 'x', T + 60_000, HOUR, T), startNudges: 2, startAcked: true };
+    expect(editTask(task, { title: 'y', startAt: T + 60_000 })).toEqual({ ...task, title: 'y' });
+  });
+
+  test('changes the session length of a task that has not started', () => {
+    expect(editTask(newTask('1', 'x', null, HOUR, T), { durationMs: 2 * HOUR }).durationMs).toBe(2 * HOUR);
+  });
+
+  test('a running task can be renamed, but its time and session are left alone', () => {
+    const active = startTask(newTask('1', 'x', null, HOUR, T), HOUR, T);
+    const edited = editTask(active, { title: 'y', startAt: T + 5 * HOUR, durationMs: 2 * HOUR });
+    expect(edited).toEqual({ ...active, title: 'y' });
+  });
+
+  test('a finished task can be renamed and stays finished and silent', () => {
+    const done = completeTask(newTask('1', 'x', T + 60_000, HOUR, T), T + 1);
+    const edited = editTask(done, { title: 'y', startAt: T + 120_000 });
+    expect(edited).toEqual({ ...done, title: 'y' });
+    expect(collectDue([edited], T + 10 * HOUR).due).toEqual([]);
+  });
+});

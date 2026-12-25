@@ -13,6 +13,17 @@ export type SlackErrorKind = 'ok' | 'auth' | 'rate_limit' | 'other';
 export interface SlackSelf {
   id: string;
   handle: string;
+  /** The workspace id (T…), for links that open in Slack's web client. */
+  teamId?: string;
+}
+
+/**
+ * A link that opens the message in Slack in the browser, in its thread pane.
+ * A permalink (…slack.com/archives/…) first shows "Launching DigiStay" and
+ * waits for the Slack desktop app, which is not installed here.
+ */
+export function slackWebUrl(teamId: string, channel: string, threadTs: string): string {
+  return `https://app.slack.com/client/${teamId}/${channel}/thread/${channel}-${threadTs}`;
 }
 
 interface SlackEnvelope {
@@ -70,12 +81,44 @@ function isBroadcastOnly(text: string, selfId: string): boolean {
   return broadcast && !personal;
 }
 
+/**
+ * Messages that are never worth a notification, whoever posts them: the daily
+ * "Attendance pending for today" roll-call that @-mentions the whole team.
+ */
+const MUTED_SLACK_TEXT = [/attendance pending for today/i];
+
+export function isMutedSlackText(text: string): boolean {
+  return MUTED_SLACK_TEXT.some((re) => re.test(text));
+}
+
+/** The user ids a message @-mentions, each once, in order. */
+export function mentionedUserIds(text: string): string[] {
+  const ids = [...text.matchAll(/<@([UW][A-Z0-9]+)(?:\|[^>]*)?>/g)].map((m) => m[1]);
+  return [...new Set(ids)];
+}
+
+/**
+ * Slack's markup as a person would read it: `<@U123>` → `@Priya`,
+ * `<#C1|general>` → `#general`, `<url|label>` → `label`, `<!here>` → `@here`.
+ * An id with no known name stays as `@U123` rather than vanishing.
+ */
+export function readableSlackText(text: string, names: Map<string, string>): string {
+  return text
+    .replace(/<@([UW][A-Z0-9]+)(?:\|([^>]*))?>/g, (_m, id: string, label?: string) => `@${names.get(id) ?? label ?? id}`)
+    .replace(/<#[A-Z0-9]+\|([^>]*)>/g, '#$1')
+    .replace(/<!(here|channel|everyone)(?:\|[^>]*)?>/g, '@$1')
+    .replace(/<!subteam\^[A-Z0-9]+\|([^>]*)>/g, '$1')
+    .replace(/<(https?:[^|>]+)\|([^>]+)>/g, '$2')
+    .replace(/<(https?:[^>]+)>/g, '$1');
+}
+
 /** A search match → Notification, or null if it is not a personal mention. */
 export function mapMatchToNotification(match: SlackMatch, selfId: string): Notification | null {
   if (match.user === selfId) return null; // self-authored
   if (match.bot_id || match.subtype === 'bot_message') return null;
   if (!match.text.includes(`<@${selfId}>`)) return null; // require a real @-mention
   if (isBroadcastOnly(match.text, selfId)) return null;
+  if (isMutedSlackText(match.text)) return null;
 
   const reply: ReplyTarget = {
     kind: 'slack',
@@ -104,6 +147,7 @@ export function mapDmToNotification(
 ): Notification | null {
   if (message.user === selfId) return null;
   if (message.bot_id || message.subtype) return null; // bots and join/leave/system
+  if (isMutedSlackText(message.text)) return null;
 
   const reply: ReplyTarget = { kind: 'slack', channel: channelId, threadTs: message.thread_ts ?? message.ts };
   return {
@@ -126,34 +170,69 @@ async function slackGet<T extends SlackEnvelope>(token: string, method: string, 
 
 /** auth.test → the token owner's id and handle, resolved once by the poller. */
 export async function resolveSlackSelf(token: string): Promise<SlackSelf> {
-  const data = await slackGet<SlackEnvelope & { user_id?: string; user?: string }>(token, 'auth.test', {});
+  const data = await slackGet<SlackEnvelope & { user_id?: string; user?: string; team_id?: string }>(token, 'auth.test', {});
   if (!data.ok || !data.user_id) throw new Error(`slack auth.test failed: ${data.error ?? 'unknown'}`);
-  return { id: data.user_id, handle: data.user ?? '' };
+  return { id: data.user_id, handle: data.user ?? '', teamId: data.team_id };
 }
+
+/** Display names by Slack user id, so a DM reads "Priya", not "U04AB12CD". */
+const nameCache = new Map<string, string>();
+
+async function userName(token: string, userId: string | undefined): Promise<string | undefined> {
+  if (!userId) return undefined;
+  const cached = nameCache.get(userId);
+  if (cached !== undefined) return cached;
+  try {
+    const data = await slackGet<
+      SlackEnvelope & { user?: { real_name?: string; name?: string; profile?: { display_name?: string } } }
+    >(token, 'users.info', { user: userId });
+    if (!data.ok) return undefined; // e.g. missing users:read — fall back to the id
+    const name = data.user?.profile?.display_name || data.user?.real_name || data.user?.name;
+    if (name) nameCache.set(userId, name);
+    return name;
+  } catch {
+    return undefined;
+  }
+}
+
+/** How many DM conversations are read per check (each is one API call). */
+const MAX_IMS = 20;
 
 /**
  * Mentions + DMs for this user, newest-first-ish (the poller re-sorts). On a
- * rate-limit it backs off and returns an empty list for the cycle rather than
+ * rate-limit it backs off and returns what it has for the cycle rather than
  * throwing — one quiet poll beats a crash.
+ *
+ * `report` receives every NON-fatal failure (a missing scope, a Slack error
+ * code). These used to be dropped, which made "the token is missing
+ * search:read" indistinguishable from "nobody mentioned you".
  */
 export async function fetchSlackNotifications(
   token: string,
   self: SlackSelf,
+  report: (problem: string) => void = () => {},
 ): Promise<Notification[] | { reauth: true }> {
   const out: Notification[] = [];
+  type Search = SlackEnvelope & { messages?: { matches?: SlackMatch[] } };
 
-  // --- Mentions via search.messages (query by handle; mapper keeps only real @-mentions) ---
-  if (self.handle) {
-    const search = await slackGet<
-      SlackEnvelope & { messages?: { matches?: SlackMatch[] } }
-    >(token, 'search.messages', { query: `@${self.handle}`, sort: 'timestamp', count: '30' });
+  // --- Mentions via search.messages. A mention is stored as `<@USERID>`, so
+  // search for exactly that; fall back to the handle if it finds nothing. ---
+  const queries = [`<@${self.id}>`, ...(self.handle ? [`@${self.handle}`] : [])];
+  for (const query of queries) {
+    const search = await slackGet<Search>(token, 'search.messages', { query, sort: 'timestamp', count: '30' });
     const kind = classifySlackError(search);
     if (kind === 'auth') return { reauth: true };
     if (kind === 'rate_limit') return out;
+    if (kind === 'other') {
+      report(`search.messages: ${search.error ?? 'failed'}`);
+      break;
+    }
+    const before = out.length;
     for (const match of search.messages?.matches ?? []) {
       const n = mapMatchToNotification(match, self.id);
-      if (n) out.push(n);
+      if (n && !out.some((seen) => seen.id === n.id)) out.push(n);
     }
+    if (out.length > before) break; // the first query that finds mentions is enough
   }
 
   // --- DMs via conversations.list(im) + conversations.history ---
@@ -165,19 +244,51 @@ export async function fetchSlackNotifications(
   const imsKind = classifySlackError(ims);
   if (imsKind === 'auth') return { reauth: true };
   if (imsKind === 'rate_limit') return out;
-  for (const im of (ims.channels ?? []).slice(0, 30)) {
+  if (imsKind === 'other') {
+    report(`conversations.list: ${ims.error ?? 'failed'}`);
+    return out;
+  }
+  let historyProblem: string | null = null;
+  for (const im of (ims.channels ?? []).slice(0, MAX_IMS)) {
     const history = await slackGet<SlackEnvelope & { messages?: SlackDmMessage[] }>(token, 'conversations.history', {
       channel: im.id,
       limit: '5',
     });
-    if (classifySlackError(history) === 'rate_limit') break;
+    const kind = classifySlackError(history);
+    if (kind === 'rate_limit') break;
+    if (kind !== 'ok') {
+      historyProblem = `conversations.history: ${history.error ?? 'failed'}`;
+      continue;
+    }
     for (const message of history.messages ?? []) {
-      const n = mapDmToNotification(message, im.id, self.id);
+      if (mapDmToNotification(message, im.id, self.id) === null) continue;
+      const n = mapDmToNotification(message, im.id, self.id, await userName(token, message.user ?? im.user));
       if (n) out.push(n);
     }
   }
+  if (historyProblem !== null) report(historyProblem);
 
-  return out;
+  // Names, not ids: "@Priya" instead of "<@U0A9FMHNEBY>", in the text and as
+  // the author. Each id is looked up once and cached for the app's lifetime.
+  const names = new Map<string, string>();
+  const ids = new Set<string>();
+  for (const n of out) {
+    for (const id of mentionedUserIds(n.preview)) ids.add(id);
+    if (/^[UW][A-Z0-9]{6,}$/.test(n.author)) ids.add(n.author);
+  }
+  for (const id of ids) {
+    const name = await userName(token, id);
+    if (name !== undefined) names.set(id, name);
+  }
+  return out.map((n) => ({
+    ...n,
+    preview: readableSlackText(n.preview, names),
+    author: names.get(n.author) ?? n.author,
+    openUrl:
+      self.teamId !== undefined && n.reply?.kind === 'slack'
+        ? slackWebUrl(self.teamId, n.reply.channel, n.reply.threadTs)
+        : n.openUrl,
+  }));
 }
 
 /** Posts a reply as the user, threaded under the original message. */

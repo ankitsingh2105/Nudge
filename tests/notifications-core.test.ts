@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { mergeAndSort, detectFresh } from '../src/main/notifications-core';
+import { mergeAndSort, detectFresh, filterRecent } from '../src/main/notifications-core';
 import type { HighWaterMarks, Notification } from '../src/shared/types';
 
 function note(id: string, source: Notification['source'], tsMs: number): Notification {
@@ -14,6 +14,23 @@ function note(id: string, source: Notification['source'], tsMs: number): Notific
     reply: source === 'slack' ? { kind: 'slack', channel: 'C1', threadTs: '1.1' } : { kind: 'clickup', taskId: 't1' },
   };
 }
+
+describe('filterRecent', () => {
+  const WEEK = 7 * 86_400_000;
+  const now = 1_000 * 86_400_000; // a round "today"
+
+  test('clamps streams but exempts assigned tasks regardless of age', () => {
+    const items = [
+      note('fresh-slack', 'slack', now - 1 * 86_400_000),
+      note('edge', 'clickup_mention', now - WEEK), // exactly at the cutoff: kept
+      note('stale-mention', 'clickup_mention', now - WEEK - 1), // dropped
+      note('old-open-task', 'clickup_assigned', now - 400 * 86_400_000), // a live task: kept
+      note('stale-slack', 'slack', now - 30 * 86_400_000), // dropped
+    ];
+    const kept = filterRecent(items, now, WEEK).map((n) => n.id);
+    expect(kept).toEqual(['fresh-slack', 'edge', 'old-open-task']);
+  });
+});
 
 describe('mergeAndSort', () => {
   test('interleaves sources newest-first and drops a duplicate id', () => {

@@ -22,6 +22,8 @@ const baselineStore = () => {
     setMarks: (m: HighWaterMarks) => {
       saved = m;
     },
+    getSeenAssigned: (): string[] | null => null,
+    setSeenAssigned: () => {},
     get saved() {
       return saved;
     },
@@ -30,8 +32,8 @@ const baselineStore = () => {
 
 describe('independent re-auth', () => {
   test('slack auth failure flags slack only and keeps inbox + assigned items', async () => {
-    const mention = note('clickup_mention:m', 'clickup_mention', 200);
-    const assigned = note('clickup_assigned:a', 'clickup_assigned', 300);
+    const mention = note('clickup_mention:m', 'clickup_mention', Date.now() - 2_000);
+    const assigned = note('clickup_assigned:a', 'clickup_assigned', Date.now() - 3_000);
     const result = await pollOnce(
       {
         slack: async () => ({ reauth: true }),
@@ -45,8 +47,8 @@ describe('independent re-auth', () => {
   });
 
   test('inbox re-auth flags inbox only and keeps slack + assigned items', async () => {
-    const slack = note('slack:s', 'slack', 500);
-    const assigned = note('clickup_assigned:a', 'clickup_assigned', 300);
+    const slack = note('slack:s', 'slack', Date.now() - 1_000);
+    const assigned = note('clickup_assigned:a', 'clickup_assigned', Date.now() - 3_000);
     const result = await pollOnce(
       {
         slack: async () => [slack],

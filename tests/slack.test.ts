@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { classifySlackError, mapDmToNotification, mapMatchToNotification } from '../src/main/slack';
+import {
+  classifySlackError,
+  isMutedSlackText,
+  mapDmToNotification,
+  mapMatchToNotification,
+  mentionedUserIds,
+  readableSlackText,
+  slackWebUrl,
+} from '../src/main/slack';
 
 const SELF = 'U_ME';
 
@@ -79,4 +87,31 @@ describe('classifySlackError', () => {
     expect(classifySlackError({ ok: false, error: 'ratelimited' })).toBe('rate_limit');
     expect(classifySlackError({ ok: false, error: 'fatal_error' })).toBe('other');
   });
+});
+
+describe('readable Slack text', () => {
+  test('user ids become names, channel and link markup becomes plain text', () => {
+    const names = new Map([['U0A9FMHNEBY', 'Priya'], ['U0A6VJ829EG', 'Ravi']]);
+    expect(readableSlackText('<@U0A9FMHNEBY> <@U0A6VJ829EG> <@UNKNOWN1> schedule your 1 on 1s', names)).toBe(
+      '@Priya @Ravi @UNKNOWN1 schedule your 1 on 1s',
+    );
+    expect(readableSlackText('see <#C123|tech-internal> and <https://x.io|the doc> <!here>', names)).toBe(
+      'see #tech-internal and the doc @here',
+    );
+    expect(mentionedUserIds('<@U1> hi <@U2|bob> <@U1>')).toEqual(['U1', 'U2']);
+  });
+
+  test('attendance reminders are never shown', () => {
+    const text = '# optional custom message\nReminder - <@USELF> Attendance pending for today, mark your attendance ASAP.';
+    expect(isMutedSlackText(text)).toBe(true);
+    expect(isMutedSlackText('<@USELF> schedule your 1 on 1s for monday')).toBe(false);
+    const match = { ts: '1.0', text, user: 'UBOT', channel: { id: 'C1', name: 'daily-attendance' } };
+    expect(mapMatchToNotification(match as never, 'USELF')).toBeNull();
+  });
+});
+
+test('open links go straight to Slack in the browser, on the message thread', () => {
+  expect(slackWebUrl('T07S77K1HMM', 'C0BQKV1GNA2', '1798110319.078849')).toBe(
+    'https://app.slack.com/client/T07S77K1HMM/C0BQKV1GNA2/thread/C0BQKV1GNA2-1798110319.078849',
+  );
 });

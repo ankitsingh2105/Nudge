@@ -2,6 +2,10 @@
 
 import type {
   AppSettings,
+  AppStatus,
+  Artifact,
+  CalendarSaveResult,
+  CalendarState,
   ClickupInboxCreds,
   CredentialsInput,
   CredsSaveResult,
@@ -11,9 +15,14 @@ import type {
   ReplyResult,
   ReplyTarget,
   Task,
+  TaskEdit,
+  TrendingSource,
+  TrendingState,
   WidgetCorner,
   WidgetEdge,
 } from '../shared/types';
+
+export type ArtifactResult = { ok: true; artifacts: Artifact[] } | { ok: false; error: string };
 
 /**
  * The renderer-facing shape of `window.pulse`, kept structural rather than
@@ -30,15 +39,50 @@ export interface PulseApi {
     pollNow: () => Promise<Notification[]>;
   };
   reply: (target: ReplyTarget, text: string) => Promise<ReplyResult>;
+  status: {
+    get: () => Promise<AppStatus>;
+    check: () => Promise<AppStatus>;
+    onChange: (fn: (status: AppStatus) => void) => void;
+  };
+  app: {
+    openExternal: (url: string) => Promise<void>;
+    info: () => Promise<{ packaged: boolean; version: string; hotkey: string }>;
+  };
   tasks: {
     list: () => Promise<Task[]>;
     add: (title: string, startAt: number | null, durationMs: number) => Promise<Task[]>;
     ack: (id: string) => Promise<Task[]>;
+    snooze: (id: string, ms: number) => Promise<Task[]>;
     start: (id: string, durationMs: number) => Promise<Task[]>;
     extend: (id: string, durationMs: number) => Promise<Task[]>;
+    edit: (id: string, edit: TaskEdit) => Promise<Task[]>;
     complete: (id: string) => Promise<Task[]>;
     delete: (id: string) => Promise<Task[]>;
     onRefresh: (fn: () => void) => void;
+  };
+  trending: {
+    get: (source: TrendingSource) => Promise<TrendingState>;
+    refresh: (source: TrendingSource, force?: boolean) => Promise<TrendingState>;
+    onChange: (fn: (source: TrendingSource, state: TrendingState) => void) => () => void;
+  };
+  artifacts: {
+    list: () => Promise<Artifact[]>;
+    add: (title: string, link: string) => Promise<ArtifactResult>;
+    edit: (id: string, title: string, link: string) => Promise<ArtifactResult>;
+    delete: (id: string) => Promise<Artifact[]>;
+  };
+  calendar: {
+    get: () => Promise<CalendarState>;
+    refresh: (force?: boolean) => Promise<CalendarState>;
+    setUrl: (url: string) => Promise<CalendarSaveResult>;
+    signInGoogle: (clientId: string, clientSecret: string) => Promise<CalendarSaveResult>;
+    signInGoogleFromFile: () => Promise<CalendarSaveResult | { ok: false; error: null }>;
+    useMac: () => Promise<CalendarSaveResult>;
+    openMacSettings: (which: 'accounts' | 'privacy') => Promise<void>;
+    disconnect: () => Promise<CalendarState>;
+    join: (id: string) => Promise<CalendarState>;
+    dismiss: (id: string) => Promise<CalendarState>;
+    onChange: (fn: (state: CalendarState) => void) => void;
   };
   settings: {
     get: () => Promise<AppSettings>;
@@ -49,6 +93,7 @@ export interface PulseApi {
     close: () => Promise<void>;
     onRefresh: (fn: () => void) => void;
     onReauth: (fn: (state: ReauthState) => void) => void;
+    onView: (fn: (view: string) => void) => void;
   };
   widget: {
     setEdge: (edge: WidgetEdge) => Promise<void>;
@@ -57,7 +102,9 @@ export interface PulseApi {
     dragStart: (offsetX: number, offsetY: number) => void;
     dragEnd: () => void;
     onCount: (fn: (count: number) => void) => void;
-    onAlert: (fn: (opts?: { force?: boolean }) => void) => void;
+    onAlert: (fn: (opts?: { force?: boolean; text?: string }) => void) => void;
+    demo: (kind: string) => Promise<void>;
+    onAlarm: (fn: (text?: string) => void) => void;
     onEdge: (fn: (edge: WidgetEdge) => void) => void;
     onCorner: (fn: (corner: WidgetCorner) => void) => void;
     onBadgeSize: (fn: (px: number) => void) => void;

@@ -1,0 +1,73 @@
+# Pulse
+
+A macOS menu-bar app: Slack @mentions and DMs, ClickUp mentions and assigned
+tasks, local tasks with alarms, meeting alarms from Google Calendar, trending
+GitHub / Hugging Face repos, and a floating widget that tells you what needs you.
+
+Everything runs on your own Mac. Your tokens, tasks and calendar sign-in are
+stored in `~/Library/Application Support/pulse-desktop/`, never in this folder,
+so sharing the code shares none of them.
+
+## Build and install
+
+Needs macOS 14 or later and Node 20 or later (`node -v`).
+
+```bash
+npm install
+npm run build
+npx electron-builder --mac --arm64 --dir -c.mac.identity=null --publish never
+```
+
+On an Intel Mac, use `--x64` instead of `--arm64`; the app then lands in
+`dist/mac/` instead of `dist/mac-arm64/`.
+
+Sign the app for this Mac (it is not signed with an Apple developer ID), then
+copy it to Applications:
+
+```bash
+codesign --force -s - dist/mac-arm64/Pulse.app/Contents/Resources/pulse-calendar
+codesign --force --deep -s - dist/mac-arm64/Pulse.app
+osascript -e 'quit app "Pulse"'
+ditto dist/mac-arm64/Pulse.app /Applications/Pulse.app
+open /Applications/Pulse.app
+```
+
+## Getting updates
+
+Pulse does not update itself. To get the latest version, pull the code and run
+the build and install steps again:
+
+```bash
+git pull
+```
+
+Your settings, tokens and tasks survive a reinstall.
+
+## Connecting your accounts
+
+Each person connects their own accounts. Never share a token: it would show
+your messages to someone else and let them reply as you.
+
+- **Slack** — needs your own User OAuth Token (`xoxp-…`) from the
+  `claude-bot` Slack app. Ask its owner to add you as a collaborator, then on
+  api.slack.com/apps → claude-bot → OAuth & Permissions press
+  **Reinstall to DigiStay** (any quiet channel for the webhook question), allow
+  it, and copy the **User OAuth Token**. Paste it in Pulse → settings → manage
+  accounts.
+- **ClickUp** — your personal API token (`pk_…`): ClickUp → Settings → Apps →
+  API Token. Paste it in the same place.
+- **Google Calendar** — in the cal tab choose "choose the downloaded client
+  file", pick the Pulse OAuth client file (ask whoever set up the Google Cloud
+  project for it), and sign in with your own digistay.ai Google account.
+
+## Developing
+
+```bash
+npm run dev      # run from source with hot reload
+npm test         # unit tests
+npm run typecheck
+```
+
+`build/native/pulse-calendar` (the Mac calendar reader) is committed, so Xcode
+is not needed. To rebuild it after changing `native/pulse-calendar.swift`, run
+`npm run build:native` (needs the Xcode command-line tools).

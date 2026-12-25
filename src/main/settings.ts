@@ -11,6 +11,12 @@ export const DEFAULT_SETTINGS: AppSettings = {
   ringOnAlert: true,
   osNotification: true,
   theme: 'dark',
+  launchAtLogin: false,
+  meetingAlarm: true,
+  meetingLeadMin: 1,
+  trendingReminder: true,
+  themeColor: 'green',
+  botColor: 'green',
 };
 
 const store = new JsonStore<{ settings?: AppSettings }>('pulse-settings');

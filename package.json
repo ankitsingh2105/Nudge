@@ -1,7 +1,7 @@
 {
   "name": "pulse-desktop",
   "version": "0.1.0",
-  "description": "Pulse — a personal menu-bar widget for Slack and ClickUp notifications.",
+  "description": "Pulse \u2014 a personal menu-bar widget for Slack and ClickUp notifications.",
   "main": "out/main/index.js",
   "author": "Pulse",
   "private": true,
@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "pack:mac": "npm run build && electron-builder --mac --arm64 --x64 -c.mac.identity=null --publish never"
+    "pack:mac": "npm run build && electron-builder --mac --arm64 --x64 -c.mac.identity=null --publish never",
+    "build:native": "mkdir -p build/native && swiftc -O -swift-version 5 -target arm64-apple-macos14.0 native/pulse-calendar.swift -o build/native/pc-arm64 && swiftc -O -swift-version 5 -target x86_64-apple-macos14.0 native/pulse-calendar.swift -o build/native/pc-x64 && lipo -create build/native/pc-arm64 build/native/pc-x64 -output build/native/pulse-calendar && rm build/native/pc-arm64 build/native/pc-x64"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
@@ -51,7 +52,9 @@
         }
       ],
       "extendInfo": {
-        "LSUIElement": true
+        "LSUIElement": true,
+        "NSCalendarsFullAccessUsageDescription": "Pulse shows your upcoming meetings and rings before they start. It only reads your calendar.",
+        "NSCalendarsUsageDescription": "Pulse shows your upcoming meetings and rings before they start. It only reads your calendar."
       },
       "protocols": [
         {
@@ -66,6 +69,12 @@
     "artifactName": "Pulse-${version}-${arch}.${ext}",
     "dmg": {
       "title": "Pulse ${version}"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "build/native/pulse-calendar",
+        "to": "pulse-calendar"
+      }
+    ]
   }
 }
