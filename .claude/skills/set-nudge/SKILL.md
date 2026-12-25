@@ -54,6 +54,7 @@ app-level token (`xapp-`) or the signing secret will not work.
    Slack's 10-app limit, so **don't create a new app**; it can't be installed.
 2. **Check the scopes:** OAuth & Permissions → **User token scopes** (the
    *second* table) must include `search:read`, `im:read`, `im:history`,
+   `mpim:read`, `mpim:history` (group DMs),
    `users:read` and `chat:write`. They already do; only add any that are
    missing.
    - Trap: the first table is **Bot token scopes**. Adding scopes there does
