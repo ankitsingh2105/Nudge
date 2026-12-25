@@ -215,6 +215,8 @@ export interface AppSettings {
   themeColor: import('./colors').ColorName;
   /** The colour of the bot on the widget. */
   botColor: import('./colors').ColorName;
+  /** Slack channels you turned off: nothing from them is shown or rings. */
+  mutedSlackChannels: { id: string; name: string }[];
 }
 
 /** A redacted credential status for the renderer. */

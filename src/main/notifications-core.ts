@@ -67,3 +67,10 @@ export function detectFresh(
   fresh.sort((a, b) => b.tsMs - a.tsMs);
   return { fresh, marks: nextMarks };
 }
+
+/** Slack items from muted channels removed; everything else (ClickUp, DMs, other channels) kept. */
+export function dropMutedChannels(items: Notification[], mutedChannelIds: string[]): Notification[] {
+  if (mutedChannelIds.length === 0) return items;
+  const muted = new Set(mutedChannelIds);
+  return items.filter((n) => !(n.reply.kind === 'slack' && muted.has(n.reply.channel)));
+}

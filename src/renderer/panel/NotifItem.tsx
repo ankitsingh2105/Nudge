@@ -15,6 +15,15 @@ const OPEN_LABEL: Record<Notification['source'], string> = {
   clickup_assigned: 'open in clickup',
 };
 
+/** Turn a Slack channel off: its messages disappear from the feed and stop ringing. */
+async function muteChannel(item: Notification): Promise<void> {
+  if (item.reply.kind !== 'slack') return;
+  const id = item.reply.channel;
+  const current = (await window.pulse.settings.get()).mutedSlackChannels ?? [];
+  if (current.some((c) => c.id === id)) return;
+  await window.pulse.settings.set({ mutedSlackChannels: [...current, { id, name: item.title.replace(/^#/, '') }] });
+}
+
 export function NotifItem({ item }: { item: Notification }) {
   const [reply, dispatch] = useReducer(replyReducer, initialReplyState);
   const [open, setOpen] = useState(false);
@@ -46,6 +55,16 @@ export function NotifItem({ item }: { item: Notification }) {
         <button type="button" className="pulse-ilnk" onClick={() => setOpen((v) => !v)}>
           <span className="pulse-key">[r]</span> reply
         </button>
+        {item.reply.kind === 'slack' && item.title.startsWith('#') && (
+          <button
+            type="button"
+            className="pulse-ilnk"
+            title={`stop showing and ringing for messages in ${item.title}`}
+            onClick={() => void muteChannel(item)}
+          >
+            <span className="pulse-key">[m]</span> mute {item.title}
+          </button>
+        )}
         {item.openUrl && (
           <button type="button" className="pulse-ilnk" onClick={() => window.open(item.openUrl, '_blank')}>
             <span className="pulse-key">[o]</span> {OPEN_LABEL[item.source]}

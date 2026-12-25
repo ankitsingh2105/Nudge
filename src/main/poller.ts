@@ -13,6 +13,7 @@
  */
 import { Notification as ElectronNotification } from 'electron';
 import { pollOnce, shouldResolveIdentities } from './poller-core';
+import { dropMutedChannels } from './notifications-core';
 import type { PollSources, PollStore, PollResult } from './poller-core';
 import { loadCredentials } from './creds';
 import { fetchSlackNotifications, resolveSlackSelf } from './slack';
@@ -25,6 +26,12 @@ import { JsonStore } from './store';
 import { log, logChange } from './log';
 import { POLL_SECONDS_FLOOR, RECENT_WINDOW_MS } from '../shared/config';
 import type { AppStatus, Credentials, HighWaterMarks, Notification, SourceStatus } from '../shared/types';
+
+/** Drop everything from the Slack channels muted in settings — not shown, never rings. */
+function withoutMutedChannels<T>(result: Notification[] | T): Notification[] | T {
+  if (!Array.isArray(result)) return result;
+  return dropMutedChannels(result, (getSettings().mutedSlackChannels ?? []).map((c) => c.id));
+}
 
 const EMPTY_MARKS: HighWaterMarks = { slack: null, clickup_mention: null, clickup_assigned: null };
 const marksStore = new JsonStore<{ marks?: HighWaterMarks; seenAssigned?: string[] }>('pulse-marks');
@@ -207,7 +214,7 @@ function buildSources(creds: Credentials, force: boolean): PollSources {
         if (auth) return { reauth: true };
         throw new Error(why);
       }
-      if (!force && slackCache !== null && Date.now() - slackCache.at < SLACK_MIN_GAP_MS) return slackCache.result;
+      if (!force && slackCache !== null && Date.now() - slackCache.at < SLACK_MIN_GAP_MS) return withoutMutedChannels(slackCache.result);
       const problems: string[] = [];
       try {
         const result = await fetchSlackNotifications(creds.slackToken, slackSelf, (p) => problems.push(p));
@@ -220,7 +227,7 @@ function buildSources(creds: Credentials, force: boolean): PollSources {
         } else {
           setStatus('slack', st('ok', `connected as @${slackSelf.handle}`, result.length));
         }
-        return result;
+        return withoutMutedChannels(result);
       } catch (err) {
         setStatus('slack', st(describe(err).state, describe(err).detail));
         throw err;

@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   trendingReminder: true,
   themeColor: 'green',
   botColor: 'green',
+  mutedSlackChannels: [],
 };
 
 const store = new JsonStore<{ settings?: AppSettings }>('pulse-settings');

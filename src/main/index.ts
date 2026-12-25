@@ -264,6 +264,8 @@ function registerIpc(): void {
     const next = setSettings(patch);
     sendToWidget('widget:settings', next);
     if (patch.pollSeconds !== undefined) reschedulePollLoop();
+    // A channel muted or unmuted: rebuild the feed now, not at the next poll.
+    if (patch.mutedSlackChannels !== undefined) void pollNow();
     if (patch.launchAtLogin !== undefined) applyLaunchAtLogin(next.launchAtLogin);
     return next;
   });

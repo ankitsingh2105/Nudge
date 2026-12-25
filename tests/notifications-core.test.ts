@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { mergeAndSort, detectFresh, filterRecent } from '../src/main/notifications-core';
+import { mergeAndSort, detectFresh, filterRecent, dropMutedChannels } from '../src/main/notifications-core';
 import type { HighWaterMarks, Notification } from '../src/shared/types';
 
 function note(id: string, source: Notification['source'], tsMs: number): Notification {
@@ -62,4 +62,13 @@ describe('detectFresh', () => {
     expect(result.fresh.map((n) => n.id)).toEqual(['s3']);
     expect(result.marks).toEqual({ slack: 400, clickup_mention: null, clickup_assigned: 700 });
   });
+});
+
+test('a muted Slack channel is dropped; other channels, DMs and ClickUp stay', () => {
+  const slack = (id: string, channel: string): Notification =>
+    ({ id, source: 'slack', title: '#x', preview: '', author: 'a', tsMs: 1, openUrl: '', reply: { kind: 'slack', channel, threadTs: '1' } }) as Notification;
+  const clickup = { ...slack('cu', 'C1'), source: 'clickup_mention', reply: { kind: 'clickup', taskId: 't' } } as unknown as Notification;
+  const items = [slack('a', 'C1'), slack('b', 'C2'), slack('dm', 'D9'), clickup];
+  expect(dropMutedChannels(items, ['C1']).map((n) => n.id)).toEqual(['b', 'dm', 'cu']);
+  expect(dropMutedChannels(items, [])).toBe(items);
 });

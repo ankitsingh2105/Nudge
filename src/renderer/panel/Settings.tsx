@@ -105,6 +105,26 @@ export function Settings({
         <Swatches value={asColor(settings.botColor)} onPick={(c) => update({ botColor: c })} />
       </div>
 
+      <div className="pulse-settings__group">muted slack channels</div>
+      {(settings.mutedSlackChannels ?? []).length === 0 ? (
+        <div className="pulse-set-row">
+          <span className="pulse-muted">none — press [m] mute on a message to turn its channel off</span>
+        </div>
+      ) : (
+        settings.mutedSlackChannels.map((c) => (
+          <div className="pulse-set-row" key={c.id}>
+            <span>#{c.name}</span>
+            <button
+              type="button"
+              className="pulse-ilnk"
+              onClick={() => update({ mutedSlackChannels: settings.mutedSlackChannels.filter((m) => m.id !== c.id) })}
+            >
+              unmute
+            </button>
+          </div>
+        ))
+      )}
+
       <div className="pulse-settings__group">trending</div>
       <div className="pulse-set-row">
         <span>remind me at 10:00 and 11:00 to check trending</span>
