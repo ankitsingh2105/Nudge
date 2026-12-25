@@ -321,6 +321,7 @@ body {
 }
 .pulse-say__text {
   max-width: 100%;
+  box-sizing: content-box;
   padding: 6px 9px;
   border-radius: 12px;
   background: #fff;

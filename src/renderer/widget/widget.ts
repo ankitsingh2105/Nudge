@@ -109,9 +109,26 @@ function hush(): void {
   document.body.classList.remove('is-saying');
 }
 
+/**
+ * Shrink the bubble to its longest line. Wrapped text otherwise keeps the box
+ * at its full allowed width, leaving a wide empty band beside the words.
+ */
+function hugText(): void {
+  sayText.style.width = '';
+  const range = document.createRange();
+  range.selectNodeContents(sayText);
+  const lines = [...range.getClientRects()];
+  if (lines.length === 0) return;
+  // The bubble may be mid-animation (scaled); measure in unscaled pixels.
+  const scale = sayText.getBoundingClientRect().width / sayText.offsetWidth || 1;
+  const widest = Math.max(...lines.map((r) => r.width)) / scale;
+  sayText.style.width = `${Math.ceil(widest) + 1}px`;
+}
+
 function say(text: string | undefined): void {
   if (text === undefined || text === '') return;
   sayText.textContent = text;
+  hugText();
   sayEl.classList.add('is-on');
   document.body.classList.add('is-saying');
   window.clearTimeout(sayTimer);
