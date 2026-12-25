@@ -86,6 +86,10 @@ Your settings, tokens and tasks survive a reinstall.
 
 ## Connecting your accounts
 
+In Claude Code, open this repo and run **/set-nudge**: it walks you through
+installing Nudge and connecting everything below, including the calendar
+traps.
+
 Each person connects their own accounts. Never share a token: it would show
 your messages to someone else and let them reply as you.
 
@@ -93,8 +97,8 @@ your messages to someone else and let them reply as you.
   `claude-bot` Slack app. Ask its owner to add you as a collaborator, then on
   api.slack.com/apps → claude-bot → OAuth & Permissions press
   **Reinstall to DigiStay** (any quiet channel for the webhook question), allow
-  it, and copy the **User OAuth Token**. Paste it in Pulse → settings → manage
-  accounts.
+  it, and copy the **User OAuth Token**. Paste it in Nudge → settings (⚙) →
+  **connect / update slack & clickup**.
 - **ClickUp** — your personal API token (`pk_…`): ClickUp → Settings → Apps →
   API Token. Paste it in the same place.
 - **Google Calendar** — in the cal tab choose "choose the downloaded client
