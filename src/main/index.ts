@@ -118,21 +118,38 @@ function applyClickThrough(): void {
 }
 
 /**
- * The menu-bar icon: a dot inside a ring, drawn in code so no asset ships. It
- * is a template image (alpha only), so macOS tints it for a light or dark bar.
+ * The menu-bar icon: the widget's blob, drawn in code so no asset ships. Same
+ * shapes as CREATURE in widget/badge.ts (a 100-unit grid): a rounded block
+ * with two eye holes. It is a template image (alpha only), so macOS tints it
+ * for a light or dark menu bar.
  */
+const BLOB_BODY: Array<[number, number, number, number]> = [
+  [28, 24, 44, 10],
+  [20, 34, 60, 38],
+  [28, 72, 44, 8],
+];
+const BLOB_EYES: Array<[number, number, number, number]> = [
+  [34, 44, 9, 14],
+  [57, 44, 9, 14],
+];
+
 function trayIcon(): Electron.NativeImage {
   const size = 36; // 18pt @2x
-  const centre = (size - 1) / 2;
   const pixels = Buffer.alloc(size * size * 4);
-  // Coverage of a band between two radii, with a 1px soft edge.
-  const band = (d: number, inner: number, outer: number): number =>
-    Math.max(0, Math.min(1, d - inner + 0.5)) * Math.max(0, Math.min(1, outer - d + 0.5));
+  const inside = (u: number, v: number, rects: Array<[number, number, number, number]>): boolean =>
+    rects.some(([x, y, w, h]) => u >= x && u < x + w && v >= y && v < y + h);
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
-      const d = Math.hypot(x - centre, y - centre);
-      const alpha = Math.max(band(d, 0, 6), band(d, 11, 14.5));
-      pixels[(y * size + x) * 4 + 3] = Math.round(alpha * 255); // BGR stay 0 (black)
+      // 4x4 samples per pixel, so edges are crisp but not jagged.
+      let hits = 0;
+      for (let sy = 0; sy < 4; sy += 1) {
+        for (let sx = 0; sx < 4; sx += 1) {
+          const u = ((x + (sx + 0.5) / 4) / size) * 100;
+          const v = ((y + (sy + 0.5) / 4) / size) * 100 + 2; // +2 centres the blob vertically
+          if (inside(u, v, BLOB_BODY) && !inside(u, v, BLOB_EYES)) hits += 1;
+        }
+      }
+      pixels[(y * size + x) * 4 + 3] = Math.round((hits / 16) * 255); // BGR stay 0 (black)
     }
   }
   const image = nativeImage.createFromBitmap(pixels, { width: size, height: size, scaleFactor: 2 });
