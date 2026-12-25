@@ -34,7 +34,7 @@ export function readMacCalendar(fromMs: number, toMs: number, ask: boolean): Pro
         try {
           resolve(fromMacCalendar(JSON.parse(stdout)));
         } catch {
-          reject(new Error('this Mac\u2019s calendar gave an answer Pulse could not read'));
+          reject(new Error('this Mac\u2019s calendar gave an answer Nudge could not read'));
         }
       },
     );

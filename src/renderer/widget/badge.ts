@@ -38,7 +38,7 @@ export function createBadge(container: HTMLElement, size = 62): Badge {
   el.className = 'pulse-badge';
   el.style.setProperty('--pulse-badge-size', `${size}px`);
   el.setAttribute('role', 'button');
-  el.setAttribute('aria-label', 'Open Pulse');
+  el.setAttribute('aria-label', 'Open Nudge');
 
   el.innerHTML = `
     <span class="pulse-badge__bubble" aria-hidden="true">hi!</span>

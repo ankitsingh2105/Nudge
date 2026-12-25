@@ -1,6 +1,6 @@
-# Pulse
+# Nudge (Pulse)
 
-A macOS menu-bar app: Slack @mentions and DMs, ClickUp mentions and assigned
+Nudge is a macOS menu-bar app (built as Pulse.app): Slack @mentions and DMs, ClickUp mentions and assigned
 tasks, local tasks with alarms, meeting alarms from Google Calendar, trending
 GitHub / Hugging Face repos, and a floating widget that tells you what needs you.
 

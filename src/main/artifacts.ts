@@ -12,7 +12,7 @@ const store = new JsonStore<{ artifacts?: Artifact[] }>('pulse-artifacts');
 
 export type ArtifactResult = { ok: true; artifacts: Artifact[] } | { ok: false; error: string };
 
-const BAD_LINK = 'that is not a link Pulse can open — paste the full address';
+const BAD_LINK = 'that is not a link Nudge can open — paste the full address';
 
 export function listArtifacts(): Artifact[] {
   const saved = store.get('artifacts');

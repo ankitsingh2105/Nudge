@@ -164,12 +164,12 @@ function buildTray(): void {
     // An unusable image must not stop the app; fall back to a text item.
     try {
       tray = new Tray(nativeImage.createEmpty());
-      tray.setTitle('Pulse');
+      tray.setTitle('Nudge');
     } catch {
       return;
     }
   }
-  tray.setToolTip('Pulse — ⌥⌘P to open');
+  tray.setToolTip('Nudge — ⌥⌘P to open');
   tray.on('click', () => togglePanel());
   refreshTrayMenu();
 }
@@ -203,7 +203,7 @@ function setTrayCount(unread: number): void {
 function refreshTrayMenu(): void {
   if (tray === null) return;
   const menu = Menu.buildFromTemplate([
-    { label: 'Open Pulse', accelerator: HOTKEY, click: () => showPanel() },
+    { label: 'Open Nudge', accelerator: HOTKEY, click: () => showPanel() },
     { label: 'Check for updates now', click: () => void pollNow(true) },
     {
       label: 'Test alarm',
@@ -222,7 +222,7 @@ function refreshTrayMenu(): void {
     },
     { label: 'Show log file', click: () => shell.showItemInFolder(logPath()) },
     { type: 'separator' },
-    { label: 'Quit Pulse', role: 'quit' },
+    { label: 'Quit Nudge', role: 'quit' },
   ]);
   tray.setContextMenu(menu);
 }

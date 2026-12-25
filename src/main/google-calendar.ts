@@ -41,7 +41,7 @@ const SIGN_IN_WAIT_MS = 5 * 60_000;
 const TIMEOUT_MS = 30_000;
 
 const PAGE = (title: string, line: string): string =>
-  `<!doctype html><meta charset="utf-8"><title>Pulse</title><body style="font:16px -apple-system,sans-serif;background:#0b0b0d;color:#e8e8ea;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h2 style="font-weight:600">${title}</h2><p style="color:#9a9aa2">${line}</p></div>`;
+  `<!doctype html><meta charset="utf-8"><title>Nudge</title><body style="font:16px -apple-system,sans-serif;background:#0b0b0d;color:#e8e8ea;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h2 style="font-weight:600">${title}</h2><p style="color:#9a9aa2">${line}</p></div>`;
 
 /** Words for the `error` Google puts on the redirect, or in a token answer. */
 function explain(code: string, detail = ''): string {
@@ -113,7 +113,7 @@ export function signInGoogle(
       const error = url.searchParams.get('error');
       const code = url.searchParams.get('code');
       if (error !== null || code === null) {
-        html('Pulse was not connected', 'You can close this tab and try again from Pulse.');
+        html('Nudge was not connected', 'You can close this tab and try again from Nudge.');
         finish(new Error(explain(error ?? 'no code returned')));
         return;
       }
@@ -127,18 +127,18 @@ export function signInGoogle(
       }).then(
         (body) => {
           if (typeof body.refresh_token !== 'string' || body.refresh_token === '') {
-            html('Pulse was not connected', 'Google did not give a lasting sign-in. Try again from Pulse.');
+            html('Nudge was not connected', 'Google did not give a lasting sign-in. Try again from Nudge.');
             finish(new Error('Google did not give a lasting sign-in — try again'));
             return;
           }
           if (typeof body.access_token === 'string') {
             access = { for: body.refresh_token, token: body.access_token, expMs: Date.now() + (Number(body.expires_in) || 3000) * 1000 };
           }
-          html('Pulse is connected to your calendar', 'You can close this tab.');
+          html('Nudge is connected to your calendar', 'You can close this tab.');
           finish(null, { clientId, clientSecret, refreshToken: body.refresh_token });
         },
         (err: unknown) => {
-          html('Pulse was not connected', 'You can close this tab and try again from Pulse.');
+          html('Nudge was not connected', 'You can close this tab and try again from Nudge.');
           finish(err instanceof Error ? err : new Error(String(err)));
         },
       );

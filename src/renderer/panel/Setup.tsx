@@ -132,7 +132,7 @@ export function Setup({
 
   return (
     <div className="pulse-setup">
-      <h2 className="pulse-setup__title">{mode === 'inbox' ? 'Reconnect ClickUp inbox' : 'Connect Pulse'}</h2>
+      <h2 className="pulse-setup__title">{mode === 'inbox' ? 'Reconnect ClickUp inbox' : 'Connect Nudge'}</h2>
 
       {status && (
         <div className="pulse-verify">

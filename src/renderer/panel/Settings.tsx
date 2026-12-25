@@ -168,7 +168,7 @@ export function Settings({
         <Toggle on={settings.launchAtLogin} onChange={(v) => update({ launchAtLogin: v })} />
       </div>
       <div className="pulse-set-row">
-        <span>open pulse from anywhere</span>
+        <span>open nudge from anywhere</span>
         <span className="pulse-set-value">{info?.hotkey ?? '⌥⌘P'}</span>
       </div>
 
