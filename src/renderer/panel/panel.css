@@ -1214,3 +1214,16 @@ body {
 .pulse-muted {
   color: var(--muted);
 }
+
+/* Nudge's mark at the start of the title bar, in the theme colour. */
+.pulse-logo {
+  flex-shrink: 0;
+  width: 20px;
+  height: 19px;
+  margin: 0 6px 0 4px;
+  fill: var(--green);
+  shape-rendering: crispEdges;
+}
+.pulse-logo__eye {
+  fill: var(--panel);
+}

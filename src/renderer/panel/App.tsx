@@ -168,6 +168,15 @@ export function App() {
   return (
     <div className="pulse-shell">
       <header className="pulse-titlebar">
+        {/* Nudge's mark: the same blob as the widget and the menu-bar icon. */}
+        <svg className="pulse-logo" viewBox="20 24 60 56" role="img" aria-label="Nudge">
+          <title>Nudge</title>
+          <rect x="28" y="24" width="44" height="10" />
+          <rect x="20" y="34" width="60" height="38" />
+          <rect x="28" y="72" width="44" height="8" />
+          <rect className="pulse-logo__eye" x="34" y="44" width="9" height="14" />
+          <rect className="pulse-logo__eye" x="57" y="44" width="9" height="14" />
+        </svg>
         <div className="pulse-tabs">
           {tab('slack', 'slack', slackCount, slackBroken)}
           {tab('clickup', 'clickup', clickupCount, clickupBroken)}
