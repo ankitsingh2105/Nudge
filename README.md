@@ -8,6 +8,47 @@ Everything runs on your own Mac. Your tokens, tasks and calendar sign-in are
 stored in `~/Library/Application Support/pulse-desktop/`, never in this folder,
 so sharing the code shares none of them.
 
+## Features
+
+**Slack**
+- Your @mentions and DMs in one feed, with names instead of user IDs
+- Reply from Nudge, threaded under the message, sent as you
+- Open any message straight in Slack in the browser
+- Mute a channel with one click; unmute it in settings
+- Team attendance roll-calls are filtered out automatically
+
+**ClickUp**
+- Comments that @mention you, and tasks assigned to you
+- Reply to a mention from Nudge, or open the task in ClickUp
+
+**Meetings (Google Calendar)**
+- Rings one minute before every meeting, whatever you clicked earlier
+- Keeps ringing if you miss it: every 30 seconds, then every 2 minutes
+- Join the call in one click from the alarm
+
+**Tasks**
+- Quick local to-dos with a start time and a duration
+- Alarm when a task is due, with snooze, extend and done
+
+**Trending**
+- Today's top GitHub and Hugging Face repositories
+- A reminder at 10:00 and 11:00 every day to look at them
+
+**Artifacts**
+- Save links you want to keep, with a title
+
+**The widget**
+- A small animated bot that sits on the edge of your screen
+- Says what needs you ("hi! you have a meet to join") and moves like an alarm
+- One click opens Nudge on the tab the alert was about
+- Drag it to any edge; choose its colour and the theme colour in settings
+
+**Everything else**
+- Lives in the menu bar; ⌥⌘P opens it from anywhere
+- Light and dark theme
+- Mac notifications and sounds, each can be turned off
+- Runs only on your Mac: your tokens and data never leave it
+
 ## Build and install
 
 Needs macOS 14 or later and Node 20 or later (`node -v`).
