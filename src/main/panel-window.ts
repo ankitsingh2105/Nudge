@@ -12,7 +12,7 @@ import { log } from './log';
 
 let panel: BrowserWindow | null = null;
 // Wide enough for seven tabs with their counts (it was 390 with four).
-const PANEL_W = 540;
+const PANEL_W = 640;
 const PANEL_H = 580;
 
 function panelSize(area: { width: number; height: number }): { width: number; height: number } {

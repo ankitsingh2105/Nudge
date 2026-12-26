@@ -210,9 +210,9 @@ export function App() {
           {tab('clickup', 'clickup', clickupCount, clickupBroken)}
           {tab('tasks', 'tasks', taskCount)}
           {tab('timer', 'timer', 0, false, clock.rang ? 'rang' : clock.stopwatch || clock.countdown ? 'on' : null)}
-          {tab('calendar', 'cal', meetingCount)}
+          {tab('calendar', 'calendar', meetingCount)}
           {tab('github', 'trend', 0)}
-          {tab('artifacts', 'art', 0)}
+          {tab('artifacts', 'artifacts', 0)}
         </div>
         <div className="pulse-head-actions">
           <button
