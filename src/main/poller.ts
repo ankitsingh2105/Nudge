@@ -197,7 +197,14 @@ function workspaceLabel(): string {
   return clickupTeams.map((t) => t.name).join(', ');
 }
 
+/** The live Slack token and identity, once resolved — for the search backfill. */
+let slackTokenInUse = '';
+export function getSlackAuth(): { token: string; self: SlackSelf } | null {
+  return slackSelf !== null && slackTokenInUse !== '' ? { token: slackTokenInUse, self: slackSelf } : null;
+}
+
 function buildSources(creds: Credentials, force: boolean): PollSources {
+  slackTokenInUse = creds.slackToken.trim();
   const slackOn = creds.slackToken.trim() !== '';
   const clickupOn = creds.clickupToken.trim() !== '';
 

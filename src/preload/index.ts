@@ -5,6 +5,7 @@
  * is untrusted, so this boundary matters.
  */
 import { contextBridge, ipcRenderer } from 'electron';
+import type { HistoryStatus, SearchResult } from '../shared/history-core';
 import type {
   AppSettings,
   AppStatus,
@@ -41,6 +42,10 @@ const api = {
   feed: {
     list: (): Promise<Notification[]> => ipcRenderer.invoke('feed:list'),
     pollNow: (): Promise<Notification[]> => ipcRenderer.invoke('feed:pollNow'),
+  },
+  history: {
+    search: (query: string): Promise<SearchResult> => ipcRenderer.invoke('history:search', query),
+    status: (): Promise<HistoryStatus> => ipcRenderer.invoke('history:status'),
   },
   reply: (target: ReplyTarget, text: string): Promise<ReplyResult> =>
     ipcRenderer.invoke('feed:reply', target, text),

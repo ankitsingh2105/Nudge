@@ -38,6 +38,10 @@ export interface PulseApi {
     list: () => Promise<Notification[]>;
     pollNow: () => Promise<Notification[]>;
   };
+  history: {
+    search: (query: string) => Promise<import('../shared/history-core').SearchResult>;
+    status: () => Promise<import('../shared/history-core').HistoryStatus>;
+  };
   reply: (target: ReplyTarget, text: string) => Promise<ReplyResult>;
   status: {
     get: () => Promise<AppStatus>;

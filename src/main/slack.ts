@@ -347,9 +347,15 @@ export async function fetchSlackNotifications(
     }
   }
   if (historyProblem !== null) report(historyProblem);
+  return polishSlackItems(token, self, out);
+}
 
-  // Names, not ids: "@Priya" instead of "<@U0A9FMHNEBY>", in the text and as
-  // the author. Each id is looked up once and cached for the app's lifetime.
+/**
+ * Names, not ids: "@Priya" instead of "<@U0A9FMHNEBY>", in the text and as
+ * the author, and a web link that opens the thread. Each id is looked up once
+ * and cached for the app's lifetime.
+ */
+async function polishSlackItems(token: string, self: SlackSelf, out: Notification[]): Promise<Notification[]> {
   const names = new Map<string, string>();
   const ids = new Set<string>();
   for (const n of out) {
@@ -369,6 +375,71 @@ export async function fetchSlackNotifications(
         ? slackWebUrl(self.teamId, n.reply.channel, n.reply.threadTs)
         : n.openUrl,
   }));
+}
+
+/**
+ * Smart search history: every mention, DM and group DM since `sinceMs`, read
+ * slowly (one call every ~1.5 s, waiting out rate limits) so it never starves
+ * the live checks. Items arrive in batches through `onBatch`.
+ */
+export async function backfillSlack(
+  token: string,
+  self: SlackSelf,
+  sinceMs: number,
+  onBatch: (items: Notification[]) => void,
+  progress: (step: string) => void,
+): Promise<void> {
+  const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const call = async <T extends SlackEnvelope>(method: string, params: Record<string, string>): Promise<T> => {
+    for (let tries = 0; ; tries += 1) {
+      const res = await slackGet<T>(token, method, params);
+      if (res.error !== 'ratelimited' || tries >= 5) return res;
+      await pause(30_000);
+    }
+  };
+
+  // Mentions: search pages back until older than sinceMs.
+  type Search = SlackEnvelope & { messages?: { matches?: SlackMatch[]; paging?: { pages?: number } } };
+  for (let page = 1; page <= 30; page += 1) {
+    const res = await call<Search>('search.messages', { query: `<@${self.id}>`, sort: 'timestamp', count: '100', page: String(page) });
+    if (!res.ok) break;
+    const matches = res.messages?.matches ?? [];
+    const items = matches
+      .map((m) => mapMatchToNotification(m, self.id))
+      .filter((n): n is Notification => n !== null && n.tsMs >= sinceMs);
+    if (items.length > 0) onBatch(await polishSlackItems(token, self, items));
+    progress(`Slack mentions · page ${page}`);
+    const oldest = matches.length > 0 ? tsToMs(matches[matches.length - 1].ts) : 0;
+    if (matches.length === 0 || oldest < sinceMs || page >= (res.messages?.paging?.pages ?? 1)) break;
+    await pause(1500);
+  }
+
+  // DMs and group DMs: each conversation's history since sinceMs.
+  const dms = await listDms(token, () => {});
+  if (!Array.isArray(dms)) return;
+  for (const [i, conv] of dms.entries()) {
+    if (deadDms.has(conv.id)) continue;
+    const title = conv.is_mpim ? 'Group message' : 'Direct message';
+    let cursor = '';
+    for (let page = 0; page < 10; page += 1) {
+      const res = await call<SlackEnvelope & { messages?: SlackDmMessage[]; response_metadata?: { next_cursor?: string } }>(
+        'conversations.history',
+        { channel: conv.id, oldest: String(Math.floor(sinceMs / 1000)), limit: '200', ...(cursor ? { cursor } : {}) },
+      );
+      if (!res.ok) break;
+      const items: Notification[] = [];
+      for (const message of res.messages ?? []) {
+        if (mapDmToNotification(message, conv.id, self.id) === null) continue;
+        const n = mapDmToNotification(message, conv.id, self.id, await userName(token, message.user ?? conv.user), title);
+        if (n) items.push(n);
+      }
+      if (items.length > 0) onBatch(await polishSlackItems(token, self, items));
+      cursor = res.response_metadata?.next_cursor ?? '';
+      await pause(1200);
+      if (!cursor) break;
+    }
+    progress(`Slack DMs · ${i + 1} of ${dms.length}`);
+  }
 }
 
 /** Posts a reply as the user, threaded under the original message. */

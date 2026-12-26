@@ -24,6 +24,12 @@ so sharing the code shares none of them.
 
 ## Features
 
+**Smart search** (⌕ or ⌘F)
+- Ask in plain words: "what did Maya say about the 1:1s"
+- A name narrows to that person; the rest is matched by meaning, not keywords
+- Searches everything Nudge has kept, plus a one-time 6-month Slack backfill — not just the 14-day feed
+- Runs fully on your Mac with a small bundled model (all-MiniLM-L6-v2); nothing is sent anywhere
+
 **Slack**
 - Your @mentions and DMs in one feed, with names instead of user IDs
 - Reply from Nudge, threaded under the message, sent as you

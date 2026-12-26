@@ -7,6 +7,7 @@
  * unread count, and ⌥⌘P opens the panel from anywhere.
  */
 import { DEMO, demoCalendar, demoFeed, demoStatus } from './demo';
+import { addToHistory, historyStatus, maybeBackfillSlack, searchHistory } from './history';
 import { app, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray } from 'electron';
 import {
   beginDrag,
@@ -29,6 +30,7 @@ import {
 import { credsStatus, loadCredentials, saveCredentials, updateInboxCreds } from './creds';
 import {
   getLastFeed,
+  getSlackAuth,
   getStatus,
   markAllSeen,
   onNotifs,
@@ -253,6 +255,8 @@ function registerIpc(): void {
     return result;
   });
 
+  ipcMain.handle('history:search', (_e, query: string) => searchHistory(String(query ?? '')));
+  ipcMain.handle('history:status', () => historyStatus());
   ipcMain.handle('feed:list', () => (DEMO ? demoFeed() : getLastFeed()));
   ipcMain.handle('feed:pollNow', async () => {
     if (DEMO) return demoFeed();
@@ -374,6 +378,12 @@ app.whenReady().then(() => {
   // The single transport seam: every poll funnels through here. A WebSocket
   // could replace the timer without touching this.
   onNotifs((fresh, unread, reauth) => {
+    // Smart search: keep everything seen, and start the one-time backfill.
+    if (!DEMO) {
+      addToHistory(getLastFeed());
+      const slack = getSlackAuth();
+      if (slack !== null) maybeBackfillSlack(slack.token, slack.self);
+    }
     sendToWidget('widget:count', unread);
     setTrayCount(unread);
     sendToPanel('panel:refresh');

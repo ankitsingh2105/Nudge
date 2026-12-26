@@ -11,6 +11,7 @@ import { asColor, COLORS, type ColorName } from '../../shared/colors';
 import type { AppStatus, CalendarState, Notification, NotifSource, ReauthState, SourceStatus, Task } from '../../shared/types';
 import { startOfLocalDay } from '../../shared/calendar-core';
 import { Setup } from './Setup';
+import { SearchView } from './SearchView';
 import { Feed } from './Feed';
 import { Settings } from './Settings';
 import { TaskView } from './TaskView';
@@ -36,6 +37,19 @@ export function App() {
   const [reauth, setReauth] = useState<ReauthState>(NO_REAUTH);
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
+  // ⌘F opens search from any tab.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        setShowSettings(false);
+        setShowSearch(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const [setupMode, setSetupMode] = useState<'full' | 'inbox'>('full');
   // Force the setup screen even when already configured (adding/updating an account).
   const [forceSetup, setForceSetup] = useState(false);
@@ -123,7 +137,7 @@ export function App() {
   // Switching tabs closes the connect screen: opened from Slack, it used to
   // replace the working ClickUp list too until it was cancelled.
   const tab = (id: View, label: string, count: number, warn = false) => (
-    <button type="button" className={`pulse-tab ${view === id && !showSettings ? 'is-active' : ''}`} onClick={() => { setView(id); setShowSettings(false); setForceSetup(false); }}>
+    <button type="button" className={`pulse-tab ${view === id && !showSettings && !showSearch ? 'is-active' : ''}`} onClick={() => { setView(id); setShowSettings(false); setShowSearch(false); setForceSetup(false); }}>
       {label}
       {count > 0 && <span className="pulse-tab__n"> {count}</span>}
       {warn && <span className="pulse-tab__warn" title="not connected"> !</span>}
@@ -186,6 +200,18 @@ export function App() {
           {tab('artifacts', 'art', 0)}
         </div>
         <div className="pulse-head-actions">
+          <button
+            type="button"
+            className={`pulse-gear ${showSearch ? 'is-on' : ''}`}
+            aria-label="Search"
+            title="Search everything — ⌘F"
+            onClick={() => {
+              setShowSearch((v) => !v);
+              setShowSettings(false);
+            }}
+          >
+            ⌕
+          </button>
           <button type="button" className="pulse-theme" aria-label="Toggle theme" title="Toggle light/dark" onClick={toggleTheme}>
             ◐
           </button>
@@ -193,7 +219,10 @@ export function App() {
             type="button"
             className={`pulse-gear ${showSettings ? 'is-on' : ''}`}
             aria-label="Settings"
-            onClick={() => setShowSettings((v) => !v)}
+            onClick={() => {
+              setShowSettings((v) => !v);
+              setShowSearch(false);
+            }}
           >
             ⚙
           </button>
@@ -201,7 +230,9 @@ export function App() {
       </header>
 
       <main className="pulse-body">
-        {showSettings ? (
+        {showSearch && !showSettings ? (
+          <SearchView />
+        ) : showSettings ? (
           <Settings
             onThemeColor={(c) => applyTheme(theme, c)}
             onClose={() => setShowSettings(false)}
