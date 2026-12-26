@@ -384,8 +384,8 @@ app.whenReady().then(() => {
   // A due task is an ALARM: the panel comes on screen on the Tasks tab (without
   // stealing focus) and the widget rings — regardless of the feed sound/ring
   // settings, because you explicitly asked to be reminded.
-  onTaskDue(() => {
-    showPanelForAlarm();
+  onTaskDue((due) => {
+    showPanelForAlarm('tasks', due.map((d) => `task:${d.task.id}:${d.type}`));
     announce('task');
     sendToPanel('tasks:refresh');
   });
@@ -399,8 +399,8 @@ app.whenReady().then(() => {
   // A meeting about to start is an alarm too: the panel comes up on the
   // Calendar tab with the join button, and the widget rings.
   onCalendar((state) => sendToPanel('calendar:state', state));
-  onMeetingDue(() => {
-    showPanelForAlarm('calendar');
+  onMeetingDue((due) => {
+    showPanelForAlarm('calendar', due.map((ev) => `meet:${ev.id}:${ev.startMs}`));
     announce('meeting');
   });
   startCalendarLoop();

@@ -15,7 +15,7 @@ body {
 }
 
 .pulse-badge {
-  --pulse-badge-size: 62px;
+  --pulse-badge-size: 78px;
   position: fixed;
   width: var(--pulse-badge-size);
   height: var(--pulse-badge-size);

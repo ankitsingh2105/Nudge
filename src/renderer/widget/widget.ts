@@ -14,7 +14,7 @@ import { IDLE, pressDown, pressMove, pressUp } from '../../shared/press-core';
 import type { PressAction } from '../../shared/press-core';
 import { createBadge } from './badge';
 
-const BADGE_SIZE = 62;
+const BADGE_SIZE = 78;
 const HIT_PAD = 8;
 
 let prefs = { ringOnAlert: true, sound: false };

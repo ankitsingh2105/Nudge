@@ -75,25 +75,32 @@ export function showPanel(): void {
 /** The view the panel should open on once its renderer has loaded. */
 let pendingView: string | null = null;
 
+/** Alarms (meeting or task ids) that have already opened the panel once. */
+const openedForAlarm = new Set<string>();
+
 /**
  * Put the panel on screen for an alarm, on the tab that is ringing (Tasks for a
- * task, Calendar for a meeting), WITHOUT taking keyboard focus — an alarm must
- * be impossible to miss but must not eat the keystrokes you are in the middle
- * of typing somewhere else.
+ * task, Calendar for a meeting) — once per alarm. A missed alarm re-rings
+ * every 30 seconds, but repeats only ring the widget: re-opening the panel
+ * each time put it back on screen right after you closed it.
+ *
+ * It opens focused, like a click on the badge, so a click anywhere else hides
+ * it. Opened without focus it never got the blur, and stayed up however often
+ * you clicked outside it.
  */
-export function showPanelForAlarm(view: 'tasks' | 'calendar' = 'tasks'): void {
+export function showPanelForAlarm(view: 'tasks' | 'calendar' = 'tasks', alarmKeys: string[] = []): void {
+  const fresh = alarmKeys.length === 0 || alarmKeys.some((k) => !openedForAlarm.has(k));
+  alarmKeys.forEach((k) => openedForAlarm.add(k));
+  if (!fresh) return;
   const existing = getPanel();
   if (existing === null) {
     pendingView = view;
-    createPanelWindow(true);
+    createPanelWindow();
     return;
   }
   sendToPanel('panel:view', view);
   if (existing.isVisible()) return;
-  positionNextToWidget();
-  joinCurrentSpace();
-  existing.showInactive();
-  markShown();
+  showPanel();
 }
 
 /** Open the panel on a given tab — what a click on the badge does right after an alert. */

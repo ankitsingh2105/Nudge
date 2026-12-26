@@ -20,9 +20,9 @@ export const CLICKUP_API_BASE = 'https://api.clickup.com/api/v2';
 
 /** How wide the badge artwork is drawn, per the size the user picked. */
 export const BADGE_PX: Record<BadgeSize, number> = {
-  small: 48,
-  medium: 62,
-  large: 80,
+  small: 60,
+  medium: 78,
+  large: 96,
 };
 
 /**
