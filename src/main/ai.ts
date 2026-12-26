@@ -119,12 +119,12 @@ class HttpError extends Error {
   }
 }
 
-async function postJson(url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
+async function postJson(url: string, headers: Record<string, string>, body: unknown, timeoutMs = TIMEOUT_MS): Promise<unknown> {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const data = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
   if (!res.ok) throw new HttpError(data.error?.message ?? `HTTP ${res.status}`, res.status);
@@ -152,7 +152,23 @@ interface GeminiResponse {
   promptFeedback?: { blockReason?: string };
 }
 
+/**
+ * Gemini's larger models are often overloaded (HTTP 503) or hang until the
+ * timeout. When that happens, ask the light default model instead of failing.
+ */
 async function askGemini(key: string, model: string, user: string): Promise<string> {
+  const light = defaultModel('gemini');
+  try {
+    return await askGeminiModel(key, model, user, model === light ? TIMEOUT_MS : 15_000);
+  } catch (err) {
+    const busy = (err instanceof HttpError && (err.status === 503 || err.status === 500)) || (err instanceof Error && err.name === 'TimeoutError');
+    if (!busy || model === light) throw err;
+    log('ai', `gemini ${model} is busy — answering with ${light}`);
+    return askGeminiModel(key, light, user, TIMEOUT_MS);
+  }
+}
+
+async function askGeminiModel(key: string, model: string, user: string, timeoutMs: number): Promise<string> {
   const data = (await withLowEffort((lowEffort) =>
     postJson(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -164,6 +180,7 @@ async function askGemini(key: string, model: string, user: string): Promise<stri
           ? { maxOutputTokens: MAX_OUTPUT, thinkingConfig: { thinkingLevel: 'LOW' } }
           : { maxOutputTokens: MAX_OUTPUT_UNLIMITED_THINKING },
       },
+      timeoutMs,
     ),
   )) as GeminiResponse;
   const candidate = data.candidates?.[0];
@@ -236,7 +253,9 @@ export async function answerFromHits(query: string, hits: SearchHit[]): Promise<
           ? `${provider} does not know the model “${model}” — check it in settings`
           : status === 429
             ? `${provider} rate limit or quota reached — try again later`
-            : raw;
+            : /aborted due to timeout/i.test(raw)
+              ? `${provider} took too long to answer — try again, or pick a lighter model in settings`
+              : raw;
     log('ai', `${provider} answer failed: ${error === raw ? raw : `${error} (HTTP ${status ?? '?'})`}`);
     return { ok: false, error };
   }

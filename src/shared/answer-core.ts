@@ -9,7 +9,7 @@ export type AiProvider = 'anthropic' | 'gemini' | 'openai';
 
 export const AI_PROVIDERS: { id: AiProvider; label: string; defaultModel: string; keyHint: string }[] = [
   { id: 'anthropic', label: 'Anthropic (Claude)', defaultModel: 'claude-opus-5-5', keyHint: 'sk-ant-…' },
-  { id: 'gemini', label: 'Google (Gemini)', defaultModel: 'gemini-helium', keyHint: 'AIza…' },
+  { id: 'gemini', label: 'Google (Gemini)', defaultModel: 'gemini-3.5-flash-lite', keyHint: 'AIza…' },
   { id: 'openai', label: 'OpenAI', defaultModel: 'gpt-6-luna', keyHint: 'sk-…' },
 ];
 
