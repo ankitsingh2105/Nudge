@@ -327,6 +327,23 @@
     <h2 id="install-h"><span class="slash" aria-hidden="true">// </span>install</h2>
     <p class="section-lede">There is no installer to download yet. You build Nudge from source, which takes a few minutes.</p>
 
+    <div class="steps skill">
+      <h3>let claude code set it up</h3>
+      <p class="req">If you use <a href="https://claude.com/claude-code" rel="noopener">Claude Code</a>, this skill does the build and install for you and walks you through connecting your accounts. You still paste your own tokens.</p>
+      <ol class="step-list">
+        <li>
+          <p>Save the skill (macOS terminal).</p>
+          <pre><code>mkdir -p ~/.claude/skills/nudge-setup
+curl -fsSL https://nudgedesktop.netlify.app/skill/SKILL.md -o ~/.claude/skills/nudge-setup/SKILL.md</code></pre>
+          <p class="note">On Windows, save the same file as <code>%USERPROFILE%\.claude\skills\nudge-setup\SKILL.md</code>. <a href="skill/SKILL.md">Read the skill first</a> if you like; it is one plain text file.</p>
+        </li>
+        <li>
+          <p>Start a new Claude Code session and run it.</p>
+          <pre><code>/nudge-setup</code></pre>
+        </li>
+      </ol>
+    </div>
+
     <div class="steps">
       <h3>macOS</h3>
       <p class="req">Needs macOS 14 or later and Node 20 or later (<code>node -v</code>).</p>

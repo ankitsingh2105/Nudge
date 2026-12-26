@@ -9,3 +9,7 @@
 # so cache for a week and let the browser revalidate after that.
 /assets/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+# The setup skill is a plain text file; show it in the browser instead of downloading it.
+/skill/*
+  Content-Type: text/plain; charset=utf-8
