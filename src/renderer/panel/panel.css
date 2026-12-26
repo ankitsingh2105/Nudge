@@ -84,7 +84,7 @@ html[data-platform='win32'] .pulse-titlebar {
 .pulse-tabs {
   -webkit-app-region: no-drag;
   display: flex;
-  gap: 1px;
+  gap: 2px;
   /* If the labels ever outgrow the bar, the tabs scroll — the gear is never pushed off. */
   min-width: 0;
   overflow-x: auto;
@@ -96,10 +96,9 @@ html[data-platform='win32'] .pulse-titlebar {
 .pulse-tab {
   border: none;
   background: none;
-  /* Seven tabs with their counts have to fit the 460px panel: keep these tight. */
-  font: 500 11px/1 var(--mono);
+  font: 500 12px/1 var(--mono);
   color: var(--muted);
-  padding: 5px 3px;
+  padding: 5px 6px;
   border-radius: var(--radius);
   cursor: pointer;
   flex: none;
