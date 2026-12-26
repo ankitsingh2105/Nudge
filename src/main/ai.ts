@@ -231,13 +231,13 @@ function scrub(message: string, key: string): string {
   return message.split(key).join('[key]').slice(0, 300);
 }
 
-export async function answerFromHits(query: string, hits: SearchHit[]): Promise<AnswerResult> {
+export async function answerFromHits(query: string, hits: SearchHit[], newestFirst = false): Promise<AnswerResult> {
   const { provider, model } = aiStatus();
   const key = loadKey();
   if (key === '') return { ok: false, error: 'no API key saved' };
   // Nothing matched: say so without sending anything anywhere.
   if (hits.length === 0) return { ok: true, text: 'No messages matched this search.' };
-  const user = buildAnswerPrompt(query, hits);
+  const user = buildAnswerPrompt(query, hits, newestFirst);
   try {
     const ask = provider === 'gemini' ? askGemini : provider === 'openai' ? askOpenAi : askAnthropic;
     const text = (await ask(key, model, user)).trim();

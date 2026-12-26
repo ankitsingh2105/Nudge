@@ -149,11 +149,11 @@ export function historyStatus(): HistoryStatus {
 export async function searchHistory(query: string): Promise<SearchResult> {
   load();
   const q = query.trim();
-  if (q === '') return { hits: [], people: [], about: '' };
+  if (q === '') return { hits: [], people: [], about: '', latest: false };
   const muted = new Set((getSettings().mutedSlackChannels ?? []).map((c) => c.id));
   const visible = items.map((it, i) => ({ it, v: vectors[i] ?? null })).filter(({ it }) => !(it.reply.kind === 'slack' && muted.has(it.reply.channel)));
   const authors = [...new Set(visible.map(({ it }) => it.author))];
-  const { people, about } = parseQuery(q, authors);
+  const { people, about, latest } = parseQuery(q, authors);
   const queryVector = about !== '' ? ((await embed([normalizeForEmbedding(about)]))[0] ?? null) : null;
   const hits = rankHistory(
     visible.map(({ it }) => it),
@@ -162,6 +162,8 @@ export async function searchHistory(query: string): Promise<SearchResult> {
     people,
     about,
     Date.now(),
+    25,
+    latest,
   );
-  return { hits, people, about };
+  return { hits, people, about, latest };
 }

@@ -262,7 +262,7 @@ function registerIpc(): void {
   // The written answer: main re-runs the search itself, so only a question crosses from the panel.
   ipcMain.handle('history:answer', async (_e, query: string): Promise<AnswerResult> => {
     const result = await searchHistory(String(query ?? ''));
-    return answerFromHits(String(query ?? ''), result.hits);
+    return answerFromHits(String(query ?? ''), result.hits, result.latest);
   });
   ipcMain.handle('ai:status', () => aiStatus());
   ipcMain.handle('ai:set', (_e, input: Parameters<typeof setAi>[0]) => setAi(input ?? {}));

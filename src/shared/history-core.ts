@@ -25,6 +25,8 @@ export interface SearchResult {
   people: string[];
   /** What was matched by meaning once names and filler were taken out ('' = none). */
   about: string;
+  /** The question asked for the most recent ("last message"): hits are newest first. */
+  latest: boolean;
 }
 
 /**
@@ -67,7 +69,10 @@ const FILLER = new Set(
  * the start of one of the author's name parts ("maya" → "Maya Chen"),
  * so first names work. Short words (≤2 letters) never count as a name.
  */
-export function parseQuery(query: string, authors: string[]): { people: string[]; about: string } {
+/** Words that ask for the most recent message rather than naming a topic. */
+const LATEST = new Set(['last', 'latest', 'recent', 'recently', 'newest']);
+
+export function parseQuery(query: string, authors: string[]): { people: string[]; about: string; latest: boolean } {
   const words = query.toLowerCase().replace(/[’']s\b/g, '').split(/[^\p{L}\p{N}:.-]+/u).filter(Boolean);
   const people = new Set<string>();
   const nameWords = new Set<string>();
@@ -75,14 +80,14 @@ export function parseQuery(query: string, authors: string[]): { people: string[]
     if (word.length <= 2 || FILLER.has(word)) continue;
     for (const author of authors) {
       const parts = author.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-      if (parts.some((p) => p.length >= 3 && (p === word || (word.length >= 4 && p.startsWith(word))))) {
+      if (parts.some((p) => p.length >= 3 && (p === word || `${p}s` === word || (word.length >= 4 && p.startsWith(word))))) {
         people.add(author);
         nameWords.add(word);
       }
     }
   }
-  const about = words.filter((w) => !nameWords.has(w) && !FILLER.has(w)).join(' ');
-  return { people: [...people], about };
+  const about = words.filter((w) => !nameWords.has(w) && !FILLER.has(w) && !LATEST.has(w)).join(' ');
+  return { people: [...people], about, latest: words.some((w) => LATEST.has(w)) };
 }
 
 export function dot(a: Float32Array, b: Float32Array): number {
@@ -106,6 +111,7 @@ export function rankHistory(
   about: string,
   now: number,
   limit = 25,
+  latest = false,
 ): SearchHit[] {
   const who = new Set(people);
   const tags = people.map((p) => `@${p.toLowerCase()}`);
@@ -116,6 +122,8 @@ export function rankHistory(
     // A person matches what they wrote AND what tags them: "what did Maya
     // say about the 1:1s" is often a message someone else sent to Maya.
     const wrote = who.has(item.author);
+    // "Maya's last message" means one Maya wrote, not one that tags her.
+    if (latest && who.size > 0 && !wrote) continue;
     if (who.size > 0 && !wrote) {
       const body = item.preview.toLowerCase();
       if (!tags.some((t) => body.includes(t))) continue;
@@ -136,7 +144,9 @@ export function rankHistory(
   // Keep what is close to the best match; a long tail of weak ones is noise.
   const top = hits[0]?.score ?? 0;
   const floor = Math.max(0.2, top * 0.6);
-  return hits.filter((h) => queryVector === null || h.score >= floor).slice(0, limit);
+  const kept = hits.filter((h) => queryVector === null || h.score >= floor);
+  if (latest) kept.sort((a, b) => b.item.tsMs - a.item.tsMs);
+  return kept.slice(0, limit);
 }
 
 /** How far the history and the backfill have got, for the search screen. */

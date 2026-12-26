@@ -59,7 +59,7 @@ export function SearchView() {
           if (id === latest.current) setResult(r);
         })
         .catch(() => {
-          if (id === latest.current) setResult({ hits: [], people: [], about: '' });
+          if (id === latest.current) setResult({ hits: [], people: [], about: '', latest: false });
         })
         .finally(() => {
           if (id === latest.current) setBusy(false);
@@ -122,8 +122,9 @@ export function SearchView() {
         <>
           <div className="pulse-search__read">
             {busy ? 'searching…' : `${result.hits.length} found`}
-            {result.people.length > 0 && <> · from or tagging {result.people.join(', ')}</>}
+            {result.people.length > 0 && <> · {result.latest ? 'from' : 'from or tagging'} {result.people.join(', ')}</>}
             {result.about !== '' && <> · about “{result.about}”</>}
+            {result.latest && <> · newest first</>}
           </div>
           {result.hits.map(({ item }) => (
             <div key={item.id} className="pulse-search__hit">

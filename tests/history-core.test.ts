@@ -19,6 +19,7 @@ describe('parseQuery', () => {
     expect(parseQuery('what did Maya say about the 1:1s', authors)).toEqual({
       people: ['Maya Chen'],
       about: '1:1s',
+      latest: false,
     });
   });
 
@@ -28,8 +29,12 @@ describe('parseQuery', () => {
     expect(parseQuery('jord deploy', authors).people).toEqual(['Jordan']);
   });
 
+  test("a plural possessive still finds the person, and 'last' asks for the newest", () => {
+    expect(parseQuery("what was mayas' last message about", authors)).toEqual({ people: ['Maya Chen'], about: '', latest: true });
+  });
+
   test('no name means search everyone by meaning', () => {
-    expect(parseQuery('stage tests failing', authors)).toEqual({ people: [], about: 'stage tests failing' });
+    expect(parseQuery('stage tests failing', authors)).toEqual({ people: [], about: 'stage tests failing', latest: false });
   });
 });
 
@@ -59,6 +64,12 @@ describe('rankHistory', () => {
   test('weak matches far below the best one are dropped', () => {
     const hits = rankHistory(items, vectors, v(1, 0), [], 'zzz', now);
     expect(hits.map((h) => h.item.id)).toEqual(['a', 'b']); // c scores ~0, well under 60% of the top
+  });
+
+  test("the latest message is one the person wrote, newest first, never one that tags them", () => {
+    const tagged = [...items, item('d', 'priya', '@Maya Chen ping', 0)];
+    const hits = rankHistory(tagged, [...vectors, v(1, 0)], null, ['Maya Chen'], '', now, 25, true);
+    expect(hits.map((h) => h.item.id)).toEqual(['a', 'c']);
   });
 
   test('a name with no topic lists that person newest first', () => {
