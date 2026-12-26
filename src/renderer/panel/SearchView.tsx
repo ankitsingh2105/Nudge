@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { HistoryStatus, SearchResult } from '../../shared/history-core';
+import type { AnswerResult } from '../../shared/answer-core';
 import { NotifItem } from './NotifItem';
 
 const EXAMPLES = ['what did Maya say about the 1:1s', 'stage tests failing', 'invoice GST'];
@@ -24,38 +25,63 @@ export function SearchView() {
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<SearchResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [aiOn, setAiOn] = useState(false);
+  const [answer, setAnswer] = useState<AnswerResult | 'writing' | null>(null);
   const [status, setStatus] = useState<HistoryStatus | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const latest = useRef(0);
 
   useEffect(() => {
     input.current?.focus();
+    void window.pulse.ai.status().then((s) => setAiOn(s.hasKey));
     const tick = () => void window.pulse.history.status().then(setStatus);
     tick();
     const t = window.setInterval(tick, 3000);
     return () => window.clearInterval(t);
   }, []);
 
+  const q = query.trim(); // a trailing space is not a new question
   // Search as you type, a moment after the last key; only the newest answer is shown.
   useEffect(() => {
-    if (query.trim() === '') {
+    // Every change, including clearing the box, outdates whatever is still in flight.
+    const id = ++latest.current;
+    setAnswer(null);
+    if (q === '') {
       setResult(null);
+      setBusy(false);
       return;
     }
-    const id = ++latest.current;
     const t = window.setTimeout(() => {
       setBusy(true);
       void window.pulse.history
-        .search(query)
+        .search(q)
         .then((r) => {
           if (id === latest.current) setResult(r);
+        })
+        .catch(() => {
+          if (id === latest.current) setResult({ hits: [], people: [], about: '' });
         })
         .finally(() => {
           if (id === latest.current) setBusy(false);
         });
     }, 300);
-    return () => window.clearTimeout(t);
-  }, [query]);
+    // The written answer costs an API call, so it waits until typing has clearly stopped.
+    const a = aiOn
+      ? window.setTimeout(() => {
+          setAnswer('writing');
+          void window.pulse.history
+            .answer(q)
+            .catch((): AnswerResult => ({ ok: false, error: 'search is not ready yet' }))
+            .then((r) => {
+              if (id === latest.current) setAnswer(r);
+            });
+        }, 1200)
+      : undefined;
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(a);
+    };
+  }, [q, aiOn]);
 
   return (
     <div className="pulse-search">
@@ -81,6 +107,15 @@ export function SearchView() {
             </button>
           ))}
         </div>
+      )}
+
+      {result !== null && answer !== null && (
+        <div className={`pulse-search__answer ${answer !== 'writing' && !answer.ok ? 'is-error' : ''}`}>
+          {answer === 'writing' ? 'writing an answer…' : answer.ok ? answer.text : `could not write an answer: ${answer.error}`}
+        </div>
+      )}
+      {result !== null && !aiOn && (
+        <div className="pulse-search__status">want a written answer here? add an API key in settings → ai answers</div>
       )}
 
       {result !== null && (

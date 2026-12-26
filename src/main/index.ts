@@ -7,6 +7,8 @@
  * unread count, and ⌥⌘P opens the panel from anywhere.
  */
 import { DEMO, demoCalendar, demoFeed, demoStatus } from './demo';
+import { aiStatus, answerFromHits, setAi } from './ai';
+import type { AnswerResult } from '../shared/answer-core';
 import { addToHistory, historyStatus, maybeBackfillSlack, searchHistory } from './history';
 import { app, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray } from 'electron';
 import {
@@ -257,6 +259,13 @@ function registerIpc(): void {
 
   ipcMain.handle('history:search', (_e, query: string) => searchHistory(String(query ?? '')));
   ipcMain.handle('history:status', () => historyStatus());
+  // The written answer: main re-runs the search itself, so only a question crosses from the panel.
+  ipcMain.handle('history:answer', async (_e, query: string): Promise<AnswerResult> => {
+    const result = await searchHistory(String(query ?? ''));
+    return answerFromHits(String(query ?? ''), result.hits);
+  });
+  ipcMain.handle('ai:status', () => aiStatus());
+  ipcMain.handle('ai:set', (_e, input: Parameters<typeof setAi>[0]) => setAi(input ?? {}));
   ipcMain.handle('feed:list', () => (DEMO ? demoFeed() : getLastFeed()));
   ipcMain.handle('feed:pollNow', async () => {
     if (DEMO) return demoFeed();

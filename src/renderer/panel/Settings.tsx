@@ -1,4 +1,5 @@
 /** Settings: poll interval, sound, ring-on-new, OS notifications, and the way in to every account. Terminal style. */
+import { AiSettings } from './AiSettings';
 import { useEffect, useState } from 'react';
 import type { AppSettings, CalendarState } from '../../shared/types';
 import { POLL_SECONDS_FLOOR } from '../../shared/config';
@@ -124,6 +125,8 @@ export function Settings({
           </div>
         ))
       )}
+
+      <AiSettings />
 
       <div className="pulse-settings__group">trending</div>
       <div className="pulse-set-row">

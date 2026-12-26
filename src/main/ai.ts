@@ -1,0 +1,243 @@
+/**
+ * AI answers for smart search. Off until the user picks a provider and pastes
+ * their own API key in settings. When on, a search sends the question and the
+ * top matched messages to that provider and shows a short written answer.
+ *
+ * The key is stored like the Slack token: encrypted with safeStorage
+ * (Keychain), in its own file, and never sent to the renderer.
+ */
+import { safeStorage } from 'electron';
+import Anthropic from '@anthropic-ai/sdk';
+import { JsonStore } from './store';
+import { log } from './log';
+import {
+  ANSWER_SYSTEM,
+  buildAnswerPrompt,
+  defaultModel,
+  type AiProvider,
+  type AiStatus,
+  type AnswerResult,
+} from '../shared/answer-core';
+import type { SearchHit } from '../shared/history-core';
+
+interface Persisted extends Record<string, unknown> {
+  provider?: AiProvider;
+  model?: string;
+  /** Per provider: base64 of the safeStorage-encrypted key. Switching provider keeps each one. */
+  keys?: Partial<Record<AiProvider, string>>;
+}
+
+let store: JsonStore<Persisted> | null = null;
+const getStore = () => (store ??= new JsonStore<Persisted>('pulse-ai'));
+
+const PROVIDERS: AiProvider[] = ['anthropic', 'gemini', 'openai'];
+const currentProvider = (): AiProvider => getStore().get('provider') ?? 'anthropic';
+
+function loadKey(): string {
+  const raw = getStore().get('keys')?.[currentProvider()];
+  if (!raw) return '';
+  try {
+    return safeStorage.isEncryptionAvailable()
+      ? safeStorage.decryptString(Buffer.from(raw, 'base64'))
+      : Buffer.from(raw, 'base64').toString('utf8');
+  } catch {
+    return '';
+  }
+}
+
+export function aiStatus(): AiStatus {
+  const provider = currentProvider();
+  return { provider, model: getStore().get('model') || defaultModel(provider), hasKey: loadKey() !== '' };
+}
+
+/** Save the provider and model; a non-empty key replaces that provider's key, `clearKey` removes it. */
+export function setAi(input: { provider?: AiProvider; model?: string; key?: string; clearKey?: boolean }): AiStatus {
+  const s = getStore();
+  const before = currentProvider();
+  // Read and check everything first, write after, so a bad value changes nothing.
+  const provider = input.provider !== undefined && PROVIDERS.includes(input.provider) ? input.provider : before;
+  const model = typeof input.model === 'string' ? input.model.trim().slice(0, 100) : undefined;
+  const key = typeof input.key === 'string' ? input.key.trim().slice(0, 500) : '';
+  s.set('provider', provider);
+  // A model name belongs to one provider: a switch without one falls back to the new default.
+  if (model !== undefined) s.set('model', model);
+  else if (provider !== before) s.set('model', '');
+  const keys = { ...(s.get('keys') ?? {}) };
+  if (input.clearKey === true) delete keys[provider];
+  if (key !== '') {
+    keys[provider] = safeStorage.isEncryptionAvailable()
+      ? safeStorage.encryptString(key).toString('base64')
+      : Buffer.from(key, 'utf8').toString('base64');
+  }
+  s.set('keys', keys);
+  return aiStatus();
+}
+
+const MAX_OUTPUT = 4000; // the model's own thinking counts against this, before a 1–3 sentence answer
+const MAX_OUTPUT_UNLIMITED_THINKING = 12_000; // when a model would not accept the low-effort setting
+const TIMEOUT_MS = 45_000;
+const CUT_SHORT = ' … (answer cut short)';
+
+async function askAnthropic(key: string, model: string, user: string): Promise<string> {
+  const client = new Anthropic({ apiKey: key, timeout: TIMEOUT_MS, maxRetries: 1 });
+  const base = { model, system: ANSWER_SYSTEM, messages: [{ role: 'user' as const, content: user }] };
+  let response;
+  try {
+    response = await client.beta.messages.create({
+      ...base,
+      max_tokens: MAX_OUTPUT,
+      output_config: { effort: 'low' },
+      // If the model declines, the API re-runs the request on a fallback model in the same call.
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+    });
+  } catch (err) {
+    // An older Claude model typed into settings may not accept effort or fallbacks: ask plainly.
+    if (!(err instanceof Anthropic.BadRequestError)) throw err;
+    response = await client.messages.create({ ...base, max_tokens: MAX_OUTPUT_UNLIMITED_THINKING });
+  }
+  if (response.stop_reason === 'refusal') throw new Error('the model declined to answer this search');
+  // After a fallback, only the text that follows the last switch is the answer.
+  let text = '';
+  for (const block of response.content) {
+    if ((block.type as string) === 'fallback') text = '';
+    else if (block.type === 'text') text += block.text;
+  }
+  if (response.stop_reason === 'max_tokens') {
+    if (text.trim() === '') throw new Error('the model ran out of room before answering — try a shorter question');
+    text += CUT_SHORT;
+  }
+  return text;
+}
+
+class HttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function postJson(url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
+  if (!res.ok) throw new HttpError(data.error?.message ?? `HTTP ${res.status}`, res.status);
+  return data;
+}
+
+/**
+ * Current Gemini and OpenAI models think before answering, and that thinking
+ * counts against the output cap, so both are asked for low effort. A model
+ * that does not know the setting answers 400: retry once without it, so an
+ * older model typed into settings still works.
+ */
+async function withLowEffort<T>(call: (lowEffort: boolean) => Promise<T>): Promise<T> {
+  try {
+    return await call(true);
+  } catch (err) {
+    // Only when the 400 is about that setting — a bad key or bad model must not be sent twice.
+    if (err instanceof HttpError && err.status === 400 && /think|reason|effort/i.test(err.message)) return call(false);
+    throw err;
+  }
+}
+
+interface GeminiResponse {
+  candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+  promptFeedback?: { blockReason?: string };
+}
+
+async function askGemini(key: string, model: string, user: string): Promise<string> {
+  const data = (await withLowEffort((lowEffort) =>
+    postJson(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      { 'x-goog-api-key': key },
+      {
+        systemInstruction: { parts: [{ text: ANSWER_SYSTEM }] },
+        contents: [{ role: 'user', parts: [{ text: user }] }],
+        generationConfig: lowEffort
+          ? { maxOutputTokens: MAX_OUTPUT, thinkingConfig: { thinkingLevel: 'LOW' } }
+          : { maxOutputTokens: MAX_OUTPUT_UNLIMITED_THINKING },
+      },
+    ),
+  )) as GeminiResponse;
+  const candidate = data.candidates?.[0];
+  const text = (candidate?.content?.parts ?? []).filter((p) => p.thought !== true).map((p) => p.text ?? '').join('');
+  if (text.trim() === '') {
+    const why = data.promptFeedback?.blockReason ?? candidate?.finishReason;
+    throw new Error(why ? `Gemini returned no text (${why})` : 'Gemini returned no text');
+  }
+  return candidate?.finishReason === 'MAX_TOKENS' ? text + CUT_SHORT : text;
+}
+
+interface OpenAiResponse {
+  status?: string;
+  incomplete_details?: { reason?: string };
+  error?: { message?: string } | null;
+  output?: { type?: string; content?: { type?: string; text?: string }[] }[];
+}
+
+async function askOpenAi(key: string, model: string, user: string): Promise<string> {
+  const data = (await withLowEffort((lowEffort) =>
+    postJson(
+      'https://api.openai.com/v1/responses',
+      { authorization: `Bearer ${key}` },
+      {
+        model,
+        instructions: ANSWER_SYSTEM,
+        input: user,
+        max_output_tokens: lowEffort ? MAX_OUTPUT : MAX_OUTPUT_UNLIMITED_THINKING,
+        store: false, // do not keep the chat text on OpenAI's side
+        ...(lowEffort ? { reasoning: { effort: 'low' } } : {}),
+      },
+    ),
+  )) as OpenAiResponse;
+  let text = '';
+  for (const item of data.output ?? []) {
+    if (item.type !== 'message') continue;
+    for (const part of item.content ?? []) if (part.type === 'output_text') text += part.text ?? '';
+  }
+  if (text.trim() === '') {
+    const why = data.error?.message ?? data.incomplete_details?.reason ?? data.status;
+    throw new Error(why ? `OpenAI returned no text (${why})` : 'OpenAI returned no text');
+  }
+  return data.status === 'incomplete' ? text + CUT_SHORT : text;
+}
+
+/** Never let a provider's error text carry the key into the log or the UI. */
+function scrub(message: string, key: string): string {
+  return message.split(key).join('[key]').slice(0, 300);
+}
+
+export async function answerFromHits(query: string, hits: SearchHit[]): Promise<AnswerResult> {
+  const { provider, model } = aiStatus();
+  const key = loadKey();
+  if (key === '') return { ok: false, error: 'no API key saved' };
+  // Nothing matched: say so without sending anything anywhere.
+  if (hits.length === 0) return { ok: true, text: 'No messages matched this search.' };
+  const user = buildAnswerPrompt(query, hits);
+  try {
+    const ask = provider === 'gemini' ? askGemini : provider === 'openai' ? askOpenAi : askAnthropic;
+    const text = (await ask(key, model, user)).trim();
+    if (text === '') return { ok: false, error: 'the model returned an empty answer' };
+    return { ok: true, text };
+  } catch (err) {
+    const raw = scrub(err instanceof Error ? err.message : String(err), key);
+    const status = (err as { status?: number }).status;
+    const error =
+      status === 401 || status === 403 || /api key not valid|incorrect api key/i.test(raw)
+        ? `${provider} rejected the API key — check it in settings`
+        : status === 404
+          ? `${provider} does not know the model “${model}” — check it in settings`
+          : status === 429
+            ? `${provider} rate limit or quota reached — try again later`
+            : raw;
+    log('ai', `${provider} answer failed: ${error === raw ? raw : `${error} (HTTP ${status ?? '?'})`}`);
+    return { ok: false, error };
+  }
+}

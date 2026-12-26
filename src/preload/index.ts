@@ -6,6 +6,7 @@
  */
 import { contextBridge, ipcRenderer } from 'electron';
 import type { HistoryStatus, SearchResult } from '../shared/history-core';
+import type { AiProvider, AiStatus, AnswerResult } from '../shared/answer-core';
 import type {
   AppSettings,
   AppStatus,
@@ -46,6 +47,12 @@ const api = {
   history: {
     search: (query: string): Promise<SearchResult> => ipcRenderer.invoke('history:search', query),
     status: (): Promise<HistoryStatus> => ipcRenderer.invoke('history:status'),
+    answer: (query: string): Promise<AnswerResult> => ipcRenderer.invoke('history:answer', query),
+  },
+  ai: {
+    status: (): Promise<AiStatus> => ipcRenderer.invoke('ai:status'),
+    set: (input: { provider?: AiProvider; model?: string; key?: string; clearKey?: boolean }): Promise<AiStatus> =>
+      ipcRenderer.invoke('ai:set', input),
   },
   reply: (target: ReplyTarget, text: string): Promise<ReplyResult> =>
     ipcRenderer.invoke('feed:reply', target, text),

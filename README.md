@@ -29,6 +29,7 @@ so sharing the code shares none of them.
 - A name narrows to that person; the rest is matched by meaning, not keywords
 - Searches everything Nudge has kept, plus a one-time 6-month Slack backfill — not just the 14-day feed
 - Runs fully on your Mac with a small bundled model (all-MiniLM-L6-v2); nothing is sent anywhere
+- Optional written answer above the results ("Maya said that …" or "no message found …"): add your own Anthropic, Gemini or OpenAI key in settings. Off by default; when on, each search sends the question and its top matches to that provider
 
 **Slack**
 - Your @mentions and DMs in one feed, with names instead of user IDs

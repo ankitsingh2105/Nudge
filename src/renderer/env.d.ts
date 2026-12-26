@@ -41,6 +41,16 @@ export interface PulseApi {
   history: {
     search: (query: string) => Promise<import('../shared/history-core').SearchResult>;
     status: () => Promise<import('../shared/history-core').HistoryStatus>;
+    answer: (query: string) => Promise<import('../shared/answer-core').AnswerResult>;
+  };
+  ai: {
+    status: () => Promise<import('../shared/answer-core').AiStatus>;
+    set: (input: {
+      provider?: import('../shared/answer-core').AiProvider;
+      model?: string;
+      key?: string;
+      clearKey?: boolean;
+    }) => Promise<import('../shared/answer-core').AiStatus>;
   };
   reply: (target: ReplyTarget, text: string) => Promise<ReplyResult>;
   status: {
