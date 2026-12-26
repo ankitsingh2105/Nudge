@@ -1,11 +1,12 @@
 /**
- * The stopwatch strip at the top of the Tasks tab. The state lives in the main
+ * The stopwatch on the Timer tab. The state lives in the main
  * process (so it keeps running with the panel shut, and across a quit); this
  * only draws it. While it runs, the time on screen is worked out here from the
  * moment it started, once a frame. Frames stop when the panel is hidden, and
  * nothing is asked of the main process per frame.
  *
- * Keys, when focus is not in a field: Space starts and pauses, L marks a lap.
+ * Keys, while the Timer tab is showing (the listener lives and dies with this
+ * component) and focus is not in a field: Space starts and pauses, L marks a lap.
  * Space is left to a focused button outside the strip (it presses that button),
  * so after clicking a tab or a preset, click elsewhere or use the button.
  */
@@ -67,12 +68,10 @@ export function Stopwatch() {
 
   const total = elapsed(state, now);
   const rows = lapRows(state);
-  const on = state.running || total > 0 || rows.length > 0;
 
   return (
-    <section className={`pulse-sw ${on ? 'pulse-sw--on' : ''} ${state.running ? 'pulse-sw--running' : ''}`} aria-label="Stopwatch">
+    <section className={`pulse-sw ${state.running ? 'pulse-sw--running' : ''}`} aria-label="Stopwatch">
       <div className="pulse-sw__row">
-        {!on && <span className="pulse-sw__label">stopwatch</span>}
         <span className="pulse-sw__time" role="timer">
           {formatElapsed(total)}
         </span>

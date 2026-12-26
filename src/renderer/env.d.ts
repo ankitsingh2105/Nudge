@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 import type { StopwatchState } from '../shared/stopwatch-core';
+import type { CountdownState } from '../shared/countdown-core';
 import type {
   AppSettings,
   AppStatus,
@@ -82,6 +83,16 @@ export interface PulseApi {
     reset: () => Promise<StopwatchState>;
     lap: () => Promise<StopwatchState>;
     onChange: (fn: (state: StopwatchState) => void) => () => void;
+  };
+  countdown: {
+    get: () => Promise<CountdownState>;
+    set: (durationMs: number, label: string) => Promise<CountdownState>;
+    start: () => Promise<CountdownState>;
+    pause: () => Promise<CountdownState>;
+    reset: () => Promise<CountdownState>;
+    add: (ms: number) => Promise<CountdownState>;
+    dismiss: () => Promise<CountdownState>;
+    onChange: (fn: (state: CountdownState) => void) => () => void;
   };
   trending: {
     get: (source: TrendingSource) => Promise<TrendingState>;

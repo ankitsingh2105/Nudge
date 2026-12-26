@@ -50,7 +50,10 @@ so sharing the code shares none of them.
 **Tasks**
 - Quick local to-dos with a start time and a duration
 - Alarm when a task is due, with snooze, extend and done
-- A stopwatch with laps on the same tab; it keeps running in the menu bar, and across a quit
+
+**Timer**
+- A stopwatch with laps, and a countdown timer with presets, a typed length (`90`, `1:30`, `45s`, `1h30m`) and an optional label
+- Both keep running in the menu bar with the panel shut, and across a quit; the countdown rings like a task alarm when it reaches zero
 
 **Trending**
 - Today's top GitHub and Hugging Face repositories

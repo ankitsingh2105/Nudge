@@ -65,10 +65,21 @@ import {
   pauseStopwatch,
   resetStopwatch,
   startStopwatch,
-  startStopwatchLoop,
-  stopStopwatchLoop,
 } from './stopwatch';
+import {
+  addCountdown,
+  dismissCountdown,
+  getCountdown,
+  onCountdown,
+  pauseCountdown,
+  resetCountdown,
+  setCountdown,
+  startCountdown,
+  startCountdownLoop,
+  stopCountdownLoop,
+} from './countdown';
 import { elapsed, formatClock } from '../shared/stopwatch-core';
+import { remaining } from '../shared/countdown-core';
 import { getTrending, onTrending, refreshTrending, startTrendingLoop } from './trending';
 import {
   disconnectCalendar,
@@ -242,30 +253,60 @@ function announce(kind: AlertKind, text: string = SAYS[kind], view: string = VIE
   log('widget', `said: ${text}`);
 }
 
-/** The unread count the tray last showed, so the stopwatch can redraw the title without a poll. */
+/** The unread count the tray last showed, so the clocks can redraw the title without a poll. */
 let trayUnread = 0;
 
 /**
- * Draw the tray text: the unread count, and the stopwatch's time while it is
- * running. Called with a count by the poller, and with none by the stopwatch.
+ * The time the menu bar shows, and how long until it next changes. A running
+ * countdown wins over a running stopwatch: it is the one with a deadline.
+ */
+function trayClock(now: number): { text: string; tip: string; nextMs: number } | null {
+  const cd = getCountdown();
+  if (cd.running) {
+    // Rounded up to the second, as the panel shows it.
+    const left = remaining(cd, now);
+    const time = formatClock(Math.ceil(left / 1000) * 1000);
+    return { text: `↓${time}`, tip: `Timer ${time}`, nextMs: left % 1000 || 1000 };
+  }
+  const sw = getStopwatch();
+  if (sw.running) {
+    const time = formatClock(elapsed(sw, now));
+    return { text: time, tip: `Stopwatch ${time}`, nextMs: 1000 - (elapsed(sw, now) % 1000) };
+  }
+  return null;
+}
+
+/** The one once-a-second timer behind the menu-bar clock. Off when neither clock runs. */
+let trayTick: NodeJS.Timeout | null = null;
+function stopTrayTick(): void {
+  if (trayTick !== null) clearTimeout(trayTick);
+  trayTick = null;
+}
+
+/**
+ * Draw the tray text: the unread count, and the countdown's or the stopwatch's
+ * time while one is running. Called with a count by the poller, and with none
+ * by the clocks. Each draw aims the timer just past the next whole second, so
+ * the menu bar never shows a stale one.
  */
 function setTrayCount(unread: number = trayUnread): void {
   trayUnread = unread;
+  stopTrayTick();
+  const clock = trayClock(Date.now());
+  if (clock !== null) trayTick = setTimeout(() => setTrayCount(), clock.nextMs + 5);
   if (tray === null) return;
-  const sw = getStopwatch();
-  const time = sw.running ? formatClock(elapsed(sw, Date.now())) : null;
   // Windows has no text beside a tray icon, so the count goes in the tooltip.
   if (process.platform === 'win32') {
     const base =
       unread > 0 ? `Nudge — ${unread > 99 ? '99+' : unread} unread (${HOTKEY_LABEL})` : `Nudge — ${HOTKEY_LABEL} to open`;
-    tray.setToolTip(time !== null ? `${base}\nStopwatch ${time}` : base);
+    tray.setToolTip(clock !== null ? `${base}\n${clock.tip}` : base);
     return;
   }
   if (process.platform !== 'darwin') return;
   const count = unread > 0 ? ` ${unread > 99 ? '99+' : unread}` : '';
-  if (time === null) tray.setTitle(count);
+  if (clock === null) tray.setTitle(count);
   // Fixed-width digits, so the icons beside it do not shift every second.
-  else tray.setTitle(count === '' ? ` ${time}` : `${count} · ${time}`, { fontType: 'monospacedDigit' });
+  else tray.setTitle(count === '' ? ` ${clock.text}` : `${count} · ${clock.text}`, { fontType: 'monospacedDigit' });
 }
 
 function refreshTrayMenu(): void {
@@ -387,6 +428,14 @@ function registerIpc(): void {
   ipcMain.handle('stopwatch:reset', () => resetStopwatch());
   ipcMain.handle('stopwatch:lap', () => lapStopwatch());
 
+  ipcMain.handle('countdown:get', () => getCountdown());
+  ipcMain.handle('countdown:set', (_e, durationMs: number, label: string) => setCountdown(durationMs, label));
+  ipcMain.handle('countdown:start', () => startCountdown());
+  ipcMain.handle('countdown:pause', () => pauseCountdown());
+  ipcMain.handle('countdown:reset', () => resetCountdown());
+  ipcMain.handle('countdown:add', (_e, ms: number) => addCountdown(ms));
+  ipcMain.handle('countdown:dismiss', () => dismissCountdown());
+
   ipcMain.handle('trending:get', (_e, source: TrendingSource) => getTrending(source));
   // Opening the tab refreshes only when today's list is due; the button forces it.
   ipcMain.handle('trending:refresh', (_e, source: TrendingSource, force: boolean) => refreshTrending(source, force === true));
@@ -506,17 +555,38 @@ app.whenReady().then(() => {
   // Start polling (no-op each tick until credentials exist) and the task loop.
   startPollLoop();
   startTaskLoop();
-  // The stopwatch: the panel hears every change, and the menu bar shows the
-  // time once a second while it runs (one left running picks up where it was).
-  onStopwatch(
-    (state) => {
-      sendToPanel('stopwatch:changed', state);
+  // The stopwatch and the countdown: the panel hears every change, and the menu
+  // bar shows the time once a second while one runs (one left running picks up
+  // where it was).
+  onStopwatch((state) => {
+    sendToPanel('stopwatch:changed', state);
+    setTrayCount();
+  });
+  // A finished countdown is an alarm like a due task: the panel comes up on the
+  // Timer tab (once), and the widget rings and says why (each time).
+  onCountdown({
+    change: (state) => {
+      sendToPanel('countdown:changed', state);
       setTrayCount();
     },
-    () => setTrayCount(),
-  );
-  startStopwatchLoop();
-  if (getStopwatch().running) setTrayCount();
+    ring: (state, text) => {
+      showPanelForAlarm('timer', [`timer:${state.firedAt}`]);
+      announce('task', text, 'timer');
+    },
+    open: () => showPanelOn('timer'),
+  });
+  // Started once the widget can hear it (or after 3s regardless): a countdown
+  // that ran out while the app was shut rings straight away, and an alarm sent
+  // to a widget that is still loading would be lost.
+  let countdownStarted = false;
+  const beginCountdown = (): void => {
+    if (countdownStarted) return;
+    countdownStarted = true;
+    startCountdownLoop();
+  };
+  widget.webContents.once('did-finish-load', beginCountdown);
+  setTimeout(beginCountdown, 3000);
+  setTrayCount();
   onTrending((source, state) => sendToPanel('trending:state', source, state));
   startTrendingLoop();
 
@@ -579,7 +649,8 @@ app.on('browser-window-focus', () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
-  stopStopwatchLoop();
+  stopTrayTick();
+  stopCountdownLoop();
   // Guard against the widget being torn down unexpectedly during dev reloads.
   getWidget()?.destroy();
 });

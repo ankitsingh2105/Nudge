@@ -7,6 +7,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { HistoryStatus, SearchResult } from '../shared/history-core';
 import type { StopwatchState } from '../shared/stopwatch-core';
+import type { CountdownState } from '../shared/countdown-core';
 import type { AiProvider, AiStatus, AnswerResult } from '../shared/answer-core';
 import type {
   AppSettings,
@@ -98,6 +99,23 @@ const api = {
       return () => ipcRenderer.removeListener('stopwatch:changed', handler);
     },
   },
+  countdown: {
+    get: (): Promise<CountdownState> => ipcRenderer.invoke('countdown:get'),
+    /** Set the length (ms) and the label. A new length stops and resets it. */
+    set: (durationMs: number, label: string): Promise<CountdownState> => ipcRenderer.invoke('countdown:set', durationMs, label),
+    start: (): Promise<CountdownState> => ipcRenderer.invoke('countdown:start'),
+    pause: (): Promise<CountdownState> => ipcRenderer.invoke('countdown:pause'),
+    reset: (): Promise<CountdownState> => ipcRenderer.invoke('countdown:reset'),
+    add: (ms: number): Promise<CountdownState> => ipcRenderer.invoke('countdown:add', ms),
+    /** Stop a finished countdown's ringing. */
+    dismiss: (): Promise<CountdownState> => ipcRenderer.invoke('countdown:dismiss'),
+    /** Returns a function that stops listening. */
+    onChange: (fn: (state: CountdownState) => void): (() => void) => {
+      const handler = (_e: unknown, state: CountdownState) => fn(state);
+      ipcRenderer.on('countdown:changed', handler);
+      return () => ipcRenderer.removeListener('countdown:changed', handler);
+    },
+  },
   trending: {
     get: (source: TrendingSource): Promise<TrendingState> => ipcRenderer.invoke('trending:get', source),
     /** Fetch if today's list is due; `force` fetches regardless. */
@@ -155,7 +173,7 @@ const api = {
     onReauth: (fn: (state: ReauthState) => void): void => {
       ipcRenderer.on('panel:reauth', (_e, state: ReauthState) => fn(state));
     },
-    /** Main asks the panel to switch tab (a task alarm opens Tasks, a meeting alarm Calendar). */
+    /** Main asks the panel to switch tab (a task alarm opens Tasks, a meeting alarm Calendar, a countdown Timer). */
     onView: (fn: (view: string) => void): void => {
       ipcRenderer.on('panel:view', (_e, view: string) => fn(view));
     },

@@ -1,8 +1,9 @@
 /**
- * Panel root. Six tabs — Slack, ClickUp, Tasks, Calendar, Trending, Artifacts — plus a settings screen.
+ * Panel root. Seven tabs — Slack, ClickUp, Tasks, Timer, Calendar, Trending, Artifacts — plus a settings screen.
  * The Slack and ClickUp tabs show that source's notifications (and the setup /
  * re-auth flow when creds are missing or stale). Tasks is the local task/timer
- * view and works with no credentials at all; so does GitHub (trending repos,
+ * view and works with no credentials at all, as does Timer (a stopwatch and a
+ * countdown); so does GitHub (trending repos,
  * read from the public page). Calendar needs only the calendar's own private
  * address, pasted on that tab.
  */
@@ -15,16 +16,17 @@ import { SearchView } from './SearchView';
 import { Feed } from './Feed';
 import { Settings } from './Settings';
 import { TaskView } from './TaskView';
+import { TimerView } from './TimerView';
 import { TrendingView } from './TrendingView';
 import { CalendarView } from './CalendarView';
 import { ArtifactsView } from './ArtifactsView';
 import { useIsMac } from './platform';
 
-type View = 'slack' | 'clickup' | 'tasks' | 'github' | 'calendar' | 'artifacts';
+type View = 'slack' | 'clickup' | 'tasks' | 'timer' | 'github' | 'calendar' | 'artifacts';
 const NO_REAUTH: ReauthState = { inbox: false, slack: false };
 const SLACK_SOURCES: NotifSource[] = ['slack'];
 const CLICKUP_SOURCES: NotifSource[] = ['clickup_mention', 'clickup_assigned'];
-const VIEWS: View[] = ['slack', 'clickup', 'tasks', 'github', 'calendar', 'artifacts'];
+const VIEWS: View[] = ['slack', 'clickup', 'tasks', 'timer', 'github', 'calendar', 'artifacts'];
 
 /** A source that is not delivering — its tab gets a marker so it is visible from any tab. */
 const broken = (s: SourceStatus | undefined) => s !== undefined && s.state !== 'ok' && s.state !== 'pending';
@@ -35,6 +37,8 @@ export function App() {
   const [feed, setFeed] = useState<Notification[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [calendar, setCalendar] = useState<CalendarState | null>(null);
+  // For the Timer tab's dot: is the stopwatch or the countdown running, or has the countdown rung?
+  const [clock, setClock] = useState({ stopwatch: false, countdown: false, rang: false });
   const [reauth, setReauth] = useState<ReauthState>(NO_REAUTH);
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -102,7 +106,14 @@ export function App() {
     window.pulse.status.onChange(setStatus);
     void window.pulse.calendar.get().then(setCalendar);
     window.pulse.calendar.onChange(setCalendar);
-    // An alarm brings the panel up on its own tab: Tasks for a task, Calendar for a meeting.
+    const onStopwatch = (s: { running: boolean }) => setClock((c) => ({ ...c, stopwatch: s.running }));
+    const onCountdown = (s: { running: boolean; firedAt: number | null }) =>
+      setClock((c) => ({ ...c, countdown: s.running, rang: s.firedAt !== null }));
+    void window.pulse.stopwatch.get().then(onStopwatch);
+    window.pulse.stopwatch.onChange(onStopwatch);
+    void window.pulse.countdown.get().then(onCountdown);
+    window.pulse.countdown.onChange(onCountdown);
+    // An alarm brings the panel up on its own tab: Tasks for a task, Calendar for a meeting, Timer for a countdown.
     window.pulse.panel.onView((next) => {
       if (!VIEWS.includes(next as View)) return;
       setShowSettings(false);
@@ -138,11 +149,12 @@ export function App() {
 
   // Switching tabs closes the connect screen: opened from Slack, it used to
   // replace the working ClickUp list too until it was cancelled.
-  const tab = (id: View, label: string, count: number, warn = false) => (
+  const tab = (id: View, label: string, count: number, warn = false, dot: 'on' | 'rang' | null = null) => (
     <button type="button" className={`pulse-tab ${view === id && !showSettings && !showSearch ? 'is-active' : ''}`} onClick={() => { setView(id); setShowSettings(false); setShowSearch(false); setForceSetup(false); }}>
       {label}
       {count > 0 && <span className="pulse-tab__n"> {count}</span>}
       {warn && <span className="pulse-tab__warn" title="not connected"> !</span>}
+      {dot !== null && <span className={`pulse-tab__dot ${dot === 'rang' ? 'is-rang' : ''}`} title={dot === 'rang' ? "time's up" : 'running'} />}
     </button>
   );
 
@@ -197,6 +209,7 @@ export function App() {
           {tab('slack', 'slack', slackCount, slackBroken)}
           {tab('clickup', 'clickup', clickupCount, clickupBroken)}
           {tab('tasks', 'tasks', taskCount)}
+          {tab('timer', 'timer', 0, false, clock.rang ? 'rang' : clock.stopwatch || clock.countdown ? 'on' : null)}
           {tab('calendar', 'cal', meetingCount)}
           {tab('github', 'trend', 0)}
           {tab('artifacts', 'art', 0)}
@@ -248,6 +261,8 @@ export function App() {
           />
         ) : view === 'tasks' ? (
           <TaskView />
+        ) : view === 'timer' ? (
+          <TimerView />
         ) : view === 'github' ? (
           <TrendingView />
         ) : view === 'calendar' ? (

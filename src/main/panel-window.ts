@@ -11,7 +11,7 @@ import { getBadgeBounds, getWidget } from './widget-window';
 import { log } from './log';
 
 let panel: BrowserWindow | null = null;
-// Wide enough for six tabs with their counts (it was 390 with four).
+// Wide enough for seven tabs with their counts (it was 390 with four).
 const PANEL_W = 460;
 const PANEL_H = 580;
 
@@ -152,7 +152,7 @@ function armAlarmDismiss(): void {
 
 /**
  * Put the panel on screen for an alarm, on the tab that is ringing (Tasks for a
- * task, Calendar for a meeting) — once per alarm. A missed alarm re-rings
+ * task, Calendar for a meeting, Timer for a countdown) — once per alarm. A missed alarm re-rings
  * every 30 seconds, but repeats only ring the widget: re-opening the panel
  * each time put it back on screen right after you closed it.
  *
@@ -160,7 +160,7 @@ function armAlarmDismiss(): void {
  * it. Opened without focus it never got the blur, and stayed up however often
  * you clicked outside it.
  */
-export function showPanelForAlarm(view: 'tasks' | 'calendar' = 'tasks', alarmKeys: string[] = []): void {
+export function showPanelForAlarm(view: 'tasks' | 'calendar' | 'timer' = 'tasks', alarmKeys: string[] = []): void {
   const fresh = alarmKeys.length === 0 || alarmKeys.some((k) => !openedForAlarm.has(k));
   alarmKeys.forEach((k) => openedForAlarm.add(k));
   if (!fresh) return;
