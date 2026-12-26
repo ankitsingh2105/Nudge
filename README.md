@@ -6,7 +6,7 @@ Nudge lives in your menu bar and on the edge of your screen. When a Slack
 message, a ClickUp mention, a meeting or a task needs you, the bot hops,
 rings and says so — one click takes you straight there.
 
-<p align="center"><a href="https://ankitsingh2105.github.io/Nudge/"><img src="docs/demo-poster.png" alt="Watch the Nudge demo video" width="640"></a><br><b>▶️ <a href="https://ankitsingh2105.github.io/Nudge/">Watch the 43-second demo</a></b></p>
+<p align="center"><a href="https://ankitsingh2105.github.io/Nudge/"><img src="docs/demo-poster.png" alt="Watch the Nudge demo video" width="640"></a><br><b></b></p>
 
 | Slack | ClickUp | Tasks |
 |---|---|---|
