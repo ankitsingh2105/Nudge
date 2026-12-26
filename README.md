@@ -1,8 +1,24 @@
-# Nudge (Pulse)
+# Nudge
 
-Nudge is a macOS menu-bar app (built as Pulse.app): Slack @mentions and DMs, ClickUp mentions and assigned
-tasks, local tasks with alarms, meeting alarms from Google Calendar, trending
-GitHub / Hugging Face repos, and a floating widget that tells you what needs you.
+**A little bot on your Mac that tells you what needs you.**
+
+Nudge lives in your menu bar and on the edge of your screen. When a Slack
+message, a ClickUp mention, a meeting or a task needs you, the bot hops,
+rings and says so — one click takes you straight there.
+
+<p align="center"><img src="docs/widget.gif" alt="The Nudge bot ringing for a meeting, a Slack message and trending repos" width="420"></p>
+
+▶️ **[Watch the 40-second demo](docs/nudge-demo.mp4)**
+
+| Slack | ClickUp | Tasks |
+|---|---|---|
+| <img src="docs/slack.png" width="260"> | <img src="docs/clickup.png" width="260"> | <img src="docs/tasks.png" width="260"> |
+
+| Trending | Settings |
+|---|---|
+| <img src="docs/trending.png" width="260"> | <img src="docs/settings.png" width="260"> |
+
+<sub>Screenshots use made-up demo data (`--demo`). Demo narration voice: ElevenLabs.</sub>
 
 Everything runs on your own Mac. Your tokens, tasks and calendar sign-in are
 stored in `~/Library/Application Support/pulse-desktop/`, never in this folder,
@@ -66,16 +82,16 @@ Sign the app for this Mac (it is not signed with an Apple developer ID), then
 copy it to Applications:
 
 ```bash
-codesign --force -s - dist/mac-arm64/Pulse.app/Contents/Resources/pulse-calendar
-codesign --force --deep -s - dist/mac-arm64/Pulse.app
-osascript -e 'quit app "Pulse"'
-ditto dist/mac-arm64/Pulse.app /Applications/Pulse.app
-open /Applications/Pulse.app
+codesign --force -s - dist/mac-arm64/Nudge.app/Contents/Resources/pulse-calendar
+codesign --force --deep -s - dist/mac-arm64/Nudge.app
+osascript -e 'quit app "Nudge"'
+ditto dist/mac-arm64/Nudge.app /Applications/Nudge.app
+open /Applications/Nudge.app
 ```
 
 ## Getting updates
 
-Pulse does not update itself. To get the latest version, pull the code and run
+Nudge does not update itself. To get the latest version, pull the code and run
 the build and install steps again:
 
 ```bash
@@ -102,7 +118,7 @@ your messages to someone else and let them reply as you.
 - **ClickUp** — your personal API token (`pk_…`): ClickUp → Settings → Apps →
   API Token. Paste it in the same place.
 - **Google Calendar** — in the cal tab choose "choose the downloaded client
-  file", pick the Pulse OAuth client file (ask whoever set up the Google Cloud
+  file", pick the Nudge OAuth client file (ask whoever set up the Google Cloud
   project for it), and sign in with your own digistay.ai Google account.
 
 ## Developing

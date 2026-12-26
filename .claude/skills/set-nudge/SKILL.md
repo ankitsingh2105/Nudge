@@ -1,6 +1,6 @@
 ---
 name: set-nudge
-description: Set up Nudge (built as Pulse.app) on this Mac — build and install it from this repo, connect the person's own Slack, ClickUp and Google Calendar, and get past the known traps (Slack scopes in the wrong section, Google's public iCal address, Workspace accounts that macOS can't add). Also the first stop when Nudge misbehaves after setup. Use for /set-nudge, "set up nudge", "install nudge", "connect slack/clickup/calendar to nudge", "nudge calendar not working".
+description: Set up Nudge on this Mac — build and install it from this repo, connect the person's own Slack, ClickUp and Google Calendar, and get past the known traps (Slack scopes in the wrong section, Google's public iCal address, Workspace accounts that macOS can't add). Also the first stop when Nudge misbehaves after setup. Use for /set-nudge, "set up nudge", "install nudge", "connect slack/clickup/calendar to nudge", "nudge calendar not working".
 ---
 
 # /set-nudge
@@ -30,11 +30,11 @@ Needs macOS 14+ and Node 20+. From the repo root:
 npm install
 npm run build
 npx electron-builder --mac --arm64 --dir -c.mac.identity=null --publish never
-codesign --force -s - dist/mac-arm64/Pulse.app/Contents/Resources/pulse-calendar
-codesign --force --deep -s - dist/mac-arm64/Pulse.app
-osascript -e 'quit app "Pulse"'
-ditto dist/mac-arm64/Pulse.app /Applications/Pulse.app
-open /Applications/Pulse.app
+codesign --force -s - dist/mac-arm64/Nudge.app/Contents/Resources/pulse-calendar
+codesign --force --deep -s - dist/mac-arm64/Nudge.app
+osascript -e 'quit app "Nudge"'
+ditto dist/mac-arm64/Nudge.app /Applications/Nudge.app
+open /Applications/Nudge.app
 ```
 
 On an Intel Mac use `--x64` and `dist/mac/` instead. To update later:
@@ -112,7 +112,7 @@ events in the next 7 days`, and the cal tab lists their meetings.
 
 **How meeting alarms behave** (so nobody files these as bugs):
 - Rings 1 minute before the start (settings → meetings), and macOS
-  notifications must be allowed for Pulse.
+  notifications must be allowed for Nudge.
 - Rings even if they opened or dismissed the meeting earlier. Only
   **join now** or **dismiss** on the *ringing* alarm stops it.
 - If missed, it re-rings every 30 seconds until 3 minutes after the start,
@@ -132,10 +132,10 @@ events in the next 7 days`, and the cal tab lists their meetings.
 
 | Symptom | Cause / fix |
 |---|---|
-| Widget gone | Nudge isn't running (`pgrep -f Pulse.app`). Run `open -a /Applications/Pulse.app`, then read the end of `pulse.log` to see when it stopped. |
+| Widget gone | Nudge isn't running (`pgrep -f Nudge.app`). Run `open -a /Applications/Nudge.app`, then read the end of `pulse.log` to see when it stopped. |
 | First click on the widget does nothing | Old build: macOS used the click to bring the app forward. Fixed. Update. |
 | Slack "open" shows "Launching DigiStay" | Old build; it now opens Slack in the browser. Update. |
 | `<@U…>` instead of names in Slack | Old build, or the token lacks `users:read`. |
 | `[slack] … missing_scope` | A user scope is missing (step 2). Add it, reinstall, paste the new token. |
 | `no space left on device` in the log | The Mac's disk is full, so Nudge can't save. Free up space. |
-| Nothing rings at all | Check settings: sound, ring on new, macOS notifications. Check System Settings → Notifications → Pulse. |
+| Nothing rings at all | Check settings: sound, ring on new, macOS notifications. Check System Settings → Notifications → Nudge. |

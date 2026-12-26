@@ -13,7 +13,7 @@ import type { AppStatus, SourceStatus } from '../../shared/types';
 
 /** The Slack app Pulse needs: user-token scopes only, nothing posted as a bot. */
 const SLACK_MANIFEST = {
-  display_information: { name: 'Pulse (personal)' },
+  display_information: { name: 'Nudge (personal)' },
   oauth_config: {
     scopes: {
       user: ['search:read', 'im:history', 'im:read', 'users:read', 'chat:write'],

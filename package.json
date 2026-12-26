@@ -1,9 +1,9 @@
 {
   "name": "pulse-desktop",
   "version": "0.1.0",
-  "description": "Pulse \u2014 a personal menu-bar widget for Slack and ClickUp notifications.",
+  "description": "Nudge \u2014 a menu-bar bot for Slack, ClickUp, meetings and tasks.",
   "main": "out/main/index.js",
-  "author": "Pulse",
+  "author": "Nudge",
   "private": true,
   "scripts": {
     "dev": "electron-vite dev",
@@ -33,7 +33,7 @@
   },
   "build": {
     "appId": "ai.digistay.pulse",
-    "productName": "Pulse",
+    "productName": "Nudge",
     "directories": {
       "output": "dist"
     },
@@ -53,12 +53,12 @@
       ],
       "extendInfo": {
         "LSUIElement": true,
-        "NSCalendarsFullAccessUsageDescription": "Pulse shows your upcoming meetings and rings before they start. It only reads your calendar.",
-        "NSCalendarsUsageDescription": "Pulse shows your upcoming meetings and rings before they start. It only reads your calendar."
+        "NSCalendarsFullAccessUsageDescription": "Nudge shows your upcoming meetings and rings before they start. It only reads your calendar.",
+        "NSCalendarsUsageDescription": "Nudge shows your upcoming meetings and rings before they start. It only reads your calendar."
       },
       "protocols": [
         {
-          "name": "Pulse",
+          "name": "Nudge",
           "schemes": [
             "pulse"
           ]
@@ -66,9 +66,9 @@
       ],
       "gatekeeperAssess": false
     },
-    "artifactName": "Pulse-${version}-${arch}.${ext}",
+    "artifactName": "Nudge-${version}-${arch}.${ext}",
     "dmg": {
-      "title": "Pulse ${version}"
+      "title": "Nudge ${version}"
     },
     "extraResources": [
       {

@@ -6,6 +6,7 @@
  * at a glance: launching it opens the panel, the tray shows an icon with the
  * unread count, and ⌥⌘P opens the panel from anywhere.
  */
+import { DEMO, demoFeed, demoStatus } from './demo';
 import { app, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray } from 'electron';
 import {
   beginDrag,
@@ -238,7 +239,7 @@ function applyLaunchAtLogin(enabled: boolean): void {
 }
 
 function registerIpc(): void {
-  ipcMain.handle('creds:status', () => credsStatus());
+  ipcMain.handle('creds:status', () => (DEMO ? { ...credsStatus(), configured: true } : credsStatus()));
   ipcMain.handle('creds:set', (_e, input: CredentialsInput): CredsSaveResult => {
     const result = saveCredentials(input);
     if (!result.ok) return { ok: false, missing: result.missing };
@@ -252,8 +253,9 @@ function registerIpc(): void {
     return result;
   });
 
-  ipcMain.handle('feed:list', () => getLastFeed());
+  ipcMain.handle('feed:list', () => (DEMO ? demoFeed() : getLastFeed()));
   ipcMain.handle('feed:pollNow', async () => {
+    if (DEMO) return demoFeed();
     await pollNow();
     return getLastFeed();
   });
@@ -269,7 +271,7 @@ function registerIpc(): void {
     }
   });
 
-  ipcMain.handle('status:get', (): AppStatus => getStatus());
+  ipcMain.handle('status:get', (): AppStatus => (DEMO ? demoStatus() : getStatus()));
   // A real, un-throttled check of every source — "did my token work?".
   ipcMain.handle('status:check', async (): Promise<AppStatus> => {
     await pollNow(true);
@@ -379,7 +381,7 @@ app.whenReady().then(() => {
     const alert = feedAlert(fresh.map((n) => n.source));
     if (alert !== null) announce(alert.view === VIEW_FOR.slack ? 'slack' : 'clickup', alert.text, alert.view);
   });
-  onStatus((status) => sendToPanel('panel:status', status));
+  onStatus((status) => sendToPanel('panel:status', DEMO ? demoStatus() : status));
 
   // A due task is an ALARM: the panel comes on screen on the Tasks tab (without
   // stealing focus) and the widget rings — regardless of the feed sound/ring

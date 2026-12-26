@@ -193,7 +193,7 @@ function describe(reason: string): string {
 /** Fetch and expand the feed. Throws with a user-readable message. */
 async function readFeed(url: string, now: number): Promise<{ name: string; events: CalEvent[]; unsupportedRules: number }> {
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'Pulse', Accept: 'text/calendar, text/plain' },
+    headers: { 'User-Agent': 'Nudge', Accept: 'text/calendar, text/plain' },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (res.status === 404 || res.status === 403 || res.status === 401) {
@@ -217,8 +217,8 @@ const ACCOUNT_KINDS = new Set(['caldav', 'exchange', 'icloud']);
 /** Why macOS will not hand over the calendar, in words that say what to do. */
 function accessProblem(access: string): string {
   if (access === 'notDetermined') return 'macOS has not been asked for calendar access yet — press retry and choose Allow Full Access';
-  if (access === 'writeOnly') return 'Pulse can only add events, not read them — in System Settings → Privacy & Security → Calendars set Pulse to Full Access';
-  return 'Pulse is not allowed to read this Mac\u2019s calendar — turn it on in System Settings → Privacy & Security → Calendars';
+  if (access === 'writeOnly') return 'Nudge can only add events, not read them — in System Settings → Privacy & Security → Calendars set Pulse to Full Access';
+  return 'Nudge is not allowed to read this Mac\u2019s calendar — turn it on in System Settings → Privacy & Security → Calendars';
 }
 
 /** Read this Mac's calendar accounts. Throws with a user-readable message. */
@@ -334,7 +334,7 @@ export async function connectMacCalendar(): Promise<CalendarSaveResult> {
       return {
         ok: false,
         error:
-          'Pulse can read this Mac\u2019s calendar now, but no account is added to it yet. Do step 1 — add your Google account under Internet Accounts with Calendars switched on — then press this again.',
+          'Nudge can read this Mac\u2019s calendar now, but no account is added to it yet. Do step 1 — add your Google account under Internet Accounts with Calendars switched on — then press this again.',
       };
     }
     const s = getStore();

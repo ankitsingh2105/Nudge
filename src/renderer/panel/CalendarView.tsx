@@ -102,7 +102,7 @@ function GoogleRoute({ onState }: { onState: (s: CalendarState) => void }) {
           <button type="button" className="pulse-ilnk" onClick={openUrl(CLOUD.project)}>
             create a project ↗
           </button>{' '}
-          — name it <strong>Pulse</strong>, press <strong>Create</strong>, and keep it selected in the top bar.
+          — name it <strong>Nudge</strong>, press <strong>Create</strong>, and keep it selected in the top bar.
         </li>
         <li>
           <button type="button" className="pulse-ilnk" onClick={openUrl(CLOUD.api)}>
@@ -114,7 +114,7 @@ function GoogleRoute({ onState }: { onState: (s: CalendarState) => void }) {
           <button type="button" className="pulse-ilnk" onClick={openUrl(CLOUD.consent)}>
             google auth platform ↗
           </button>{' '}
-          — <strong>Get started</strong>: app name <strong>Pulse</strong>, your email, audience{' '}
+          — <strong>Get started</strong>: app name <strong>Nudge</strong>, your email, audience{' '}
           <strong>Internal</strong>, finish.
         </li>
         <li>
@@ -185,7 +185,7 @@ function MacRoute({ onState }: { onState: (s: CalendarState) => void }) {
           work account, and leave <strong>Calendars</strong> switched on. Skip this if the account is already listed.
         </li>
         <li>
-          Press <strong>use this mac's calendar</strong>. macOS asks whether Pulse may see your calendar — choose{' '}
+          Press <strong>use this mac's calendar</strong>. macOS asks whether Nudge may see your calendar — choose{' '}
           <strong>Allow Full Access</strong>.
         </li>
       </ol>

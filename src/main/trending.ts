@@ -102,7 +102,7 @@ async function fetchOnce(source: TrendingSource): Promise<TrendingState> {
   rt.checkedAt = now;
   try {
     const res = await fetch(cfg.url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) Pulse', Accept: cfg.accept },
+      headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh) Nudge', Accept: cfg.accept },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) throw new Error(`${cfg.site} answered ${res.status}`);

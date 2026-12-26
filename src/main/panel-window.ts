@@ -3,6 +3,7 @@
  * frameless window positioned next to the widget so it reads as having opened
  * from it. Adapted from digistay-desktop; only the external-link helper differs.
  */
+import { DEMO } from './demo';
 import { app, BrowserWindow, screen } from 'electron';
 import { openExternally } from './external';
 import { join } from 'node:path';
@@ -186,6 +187,7 @@ export function createPanelWindow(inactive = false): BrowserWindow {
   });
   panel.on('blur', () => {
     if (Date.now() - shownAt < BLUR_GRACE_MS) return;
+    if (DEMO) return; // demo mode: stays up so it can be filmed
     if (getPanel()?.isVisible()) log('panel', 'lost focus — hidden');
     getPanel()?.hide();
   });
