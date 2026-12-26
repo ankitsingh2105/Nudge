@@ -28,7 +28,7 @@ interface Persisted extends Record<string, unknown> {
 }
 
 let store: JsonStore<Persisted> | null = null;
-const getStore = () => (store ??= new JsonStore<Persisted>('pulse-ai'));
+const getStore = () => (store ??= new JsonStore<Persisted>('nudge-ai'));
 
 const PROVIDERS: AiProvider[] = ['anthropic', 'gemini', 'openai'];
 const currentProvider = (): AiProvider => getStore().get('provider') ?? 'anthropic';

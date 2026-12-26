@@ -7,15 +7,34 @@
  * whole-file synchronous writes are a fine trade.
  */
 import { app } from 'electron';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+
+/**
+ * Path of a data file in userData. Files used to be named `pulse-*` (the app's
+ * old name); the first time a `nudge-*` file is asked for, its old-named
+ * counterpart is renamed to it, so nothing saved is lost.
+ */
+export function dataPath(fileName: string): string {
+  const dir = app.getPath('userData');
+  const path = join(dir, fileName);
+  const old = join(dir, fileName.replace(/^nudge/, 'pulse'));
+  if (old !== path && !existsSync(path) && existsSync(old)) {
+    try {
+      renameSync(old, path);
+    } catch {
+      return old; // could not rename: keep using the old file rather than start empty
+    }
+  }
+  return path;
+}
 
 export class JsonStore<T extends Record<string, unknown>> {
   private readonly file: string;
   private cache: Partial<T> | null = null;
 
   constructor(name: string) {
-    this.file = join(app.getPath('userData'), `${name}.json`);
+    this.file = dataPath(`${name}.json`);
   }
 
   private read(): Partial<T> {

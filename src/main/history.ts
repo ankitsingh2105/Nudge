@@ -4,14 +4,13 @@
  * backfill from Slack. Each item is embedded once with MiniLM.
  *
  * On disk, in the app's data folder:
- *   pulse-history.json  — the items, append-only, plus backfill state
- *   pulse-history.vec   — their vectors, 384 float32s each, in the same order
+ *   nudge-history.json  — the items, append-only, plus backfill state
+ *   nudge-history.vec   — their vectors, 384 float32s each, in the same order
  * Items are only ever appended, so vector i always belongs to item i.
  */
-import { app } from 'electron';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { embed, EMBED_DIMS } from './embed';
+import { dataPath } from './store';
 import { log } from './log';
 import { getSettings } from './settings';
 import { backfillSlack, type SlackSelf } from './slack';
@@ -41,7 +40,7 @@ let loaded = false;
 let backfillStep: string | null = null;
 let embedError: string | null = null;
 
-const file = (ext: string) => join(app.getPath('userData'), `pulse-history.${ext}`);
+const file = (ext: string) => dataPath(`nudge-history.${ext}`);
 
 function load(): void {
   if (loaded) return;

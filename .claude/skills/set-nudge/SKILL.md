@@ -17,7 +17,7 @@ step ends with a check you run yourself.
 - **Never reuse someone else's token.** A Slack user token acts as whoever
   created it: their DMs, replies sent under their name. Everyone makes their own.
 - Nudge keeps all its data in `~/Library/Application Support/pulse-desktop/`.
-  Its log is `pulse.log` there. **Read the log before guessing.** Every
+  Its log is `nudge.log` there. **Read the log before guessing.** Every
   connection writes a line you can check.
 - Don't change Slack app settings, approve OAuth screens, or accept Google
   terms on the person's behalf. Tell them which button to press and wait.
@@ -41,7 +41,7 @@ On an Intel Mac use `--x64` and `dist/mac/` instead. To update later:
 `git pull`, then repeat these steps. Settings and tokens survive.
 
 **Check:** the green blob is in the menu bar and on the screen edge, and
-`pulse.log` ends with `[app] start … packaged=true`.
+`nudge.log` ends with `[app] start … packaged=true`.
 
 ## 2. Slack (their own user token)
 
@@ -68,7 +68,7 @@ app-level token (`xapp-`) or the signing secret will not work.
    (⚙) → **connect / update slack & clickup**, paste it into **Slack user
    token**, and save.
 
-**Check:** `pulse.log` shows `[slack] ok: connected as @<their handle>`.
+**Check:** `nudge.log` shows `[slack] ok: connected as @<their handle>`.
 If the handle is someone else's, they copied another person's token. Have
 them reinstall the app themselves.
 
@@ -79,7 +79,7 @@ them reinstall the app themselves.
 2. Settings → Apps → **API Token** → copy the `pk_…` token.
 3. Paste it into **ClickUp API token** on the same Nudge screen and save.
 
-**Check:** `pulse.log` shows `[clickup] identity resolved: …` naming the
+**Check:** `nudge.log` shows `[clickup] identity resolved: …` naming the
 right workspace. After a restart, `clickupMentions` shows "reading recent
 comments — N tasks to go" for a few minutes. That's the first scan, and
 it's normal.
@@ -107,7 +107,7 @@ digistay.ai, for these reasons:
 3. The browser opens Google's sign-in. They sign in with **their own**
    digistay.ai account and allow read-only calendar access.
 
-**Check:** `pulse.log` shows `[calendar] connected with Google sign-in — N
+**Check:** `nudge.log` shows `[calendar] connected with Google sign-in — N
 events in the next 7 days`, and the cal tab lists their meetings.
 
 **How meeting alarms behave** (so nobody files these as bugs):
@@ -132,7 +132,7 @@ events in the next 7 days`, and the cal tab lists their meetings.
 
 | Symptom | Cause / fix |
 |---|---|
-| Widget gone | Nudge isn't running (`pgrep -f Nudge.app`). Run `open -a /Applications/Nudge.app`, then read the end of `pulse.log` to see when it stopped. |
+| Widget gone | Nudge isn't running (`pgrep -f Nudge.app`). Run `open -a /Applications/Nudge.app`, then read the end of `nudge.log` to see when it stopped. |
 | First click on the widget does nothing | Old build: macOS used the click to bring the app forward. Fixed. Update. |
 | Slack "open" shows "Launching DigiStay" | Old build; it now opens Slack in the browser. Update. |
 | `<@U…>` instead of names in Slack | Old build, or the token lacks `users:read`. |

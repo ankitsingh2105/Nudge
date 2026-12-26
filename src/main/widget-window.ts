@@ -22,7 +22,7 @@ let edge: WidgetEdge = 'bottom';
 let offsetRatio = 1;
 
 /** Where you last parked the badge, so it is still there after a restart. */
-const dockStore = new JsonStore<{ dock?: { edge: WidgetEdge; offsetRatio: number } }>('pulse-ui');
+const dockStore = new JsonStore<{ dock?: { edge: WidgetEdge; offsetRatio: number } }>('nudge-ui');
 const EDGES: WidgetEdge[] = ['left', 'right', 'top', 'bottom'];
 
 function restoreDock(): void {

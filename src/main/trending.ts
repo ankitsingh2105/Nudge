@@ -36,7 +36,7 @@ const CONFIG: Record<TrendingSource, SourceConfig> = {
     host: 'github.com',
     url: 'https://github.com/trending?since=daily',
     accept: 'text/html',
-    storeName: 'pulse-trending',
+    storeName: 'nudge-trending',
     logScope: 'trending',
     parse: parseTrending,
   },
@@ -45,7 +45,7 @@ const CONFIG: Record<TrendingSource, SourceConfig> = {
     host: 'huggingface.co',
     url: 'https://huggingface.co/api/trending?type=model&limit=10',
     accept: 'application/json',
-    storeName: 'pulse-hf-trending',
+    storeName: 'nudge-hf-trending',
     logScope: 'hf-trending',
     parse: (body) => {
       try {

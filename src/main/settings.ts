@@ -20,7 +20,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   mutedSlackChannels: [],
 };
 
-const store = new JsonStore<{ settings?: AppSettings }>('pulse-settings');
+const store = new JsonStore<{ settings?: AppSettings }>('nudge-settings');
 
 export function getSettings(): AppSettings {
   return { ...DEFAULT_SETTINGS, ...(store.get('settings') ?? {}) };

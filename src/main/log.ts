@@ -1,19 +1,18 @@
 /**
- * A small append-only log in userData (`pulse.log`).
+ * A small append-only log in userData (`nudge.log`).
  *
  * Pulse used to swallow every poll failure, which made "nothing shows up"
  * impossible to diagnose. Each source now records what it did here. Never log a
  * token or a message body — only states, counts and error codes.
  */
-import { app } from 'electron';
 import { appendFileSync, existsSync, renameSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { dataPath } from './store';
 
 const MAX_BYTES = 512 * 1024;
 let file: string | null = null;
 
 function target(): string {
-  if (file === null) file = join(app.getPath('userData'), 'pulse.log');
+  if (file === null) file = dataPath('nudge.log');
   return file;
 }
 

@@ -6,7 +6,7 @@
  * Every source also keeps a SourceStatus (see shared/types). An empty feed is
  * ambiguous — "nobody wrote to you" and "the token is missing/dead/for another
  * workspace" look identical — so the panel shows the status next to the list
- * and every state change is written to pulse.log.
+ * and every state change is written to nudge.log.
  *
  * The loop reads credentials and settings each tick, so saving new creds or
  * changing the interval is picked up without a restart.
@@ -34,7 +34,7 @@ function withoutMutedChannels<T>(result: Notification[] | T): Notification[] | T
 }
 
 const EMPTY_MARKS: HighWaterMarks = { slack: null, clickup_mention: null, clickup_assigned: null };
-const marksStore = new JsonStore<{ marks?: HighWaterMarks; seenAssigned?: string[] }>('pulse-marks');
+const marksStore = new JsonStore<{ marks?: HighWaterMarks; seenAssigned?: string[] }>('nudge-marks');
 
 const markStore: PollStore = {
   getMarks: () => ({ ...EMPTY_MARKS, ...(marksStore.get('marks') ?? {}) }),

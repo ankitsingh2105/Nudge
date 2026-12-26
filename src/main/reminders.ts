@@ -22,7 +22,7 @@ function slots(): number[] {
 
 let store: JsonStore<{ trendingFired?: string }> | null = null;
 function getStore(): JsonStore<{ trendingFired?: string }> {
-  if (store === null) store = new JsonStore<{ trendingFired?: string }>('pulse-reminders');
+  if (store === null) store = new JsonStore<{ trendingFired?: string }>('nudge-reminders');
   return store;
 }
 

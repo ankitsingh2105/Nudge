@@ -10,7 +10,7 @@ import { JsonStore } from './store';
 import { ackTask, collectDue, completeTask, editTask, extendTask, newTask, snoozeTask, startTask } from './task-core';
 import type { Task, TaskDue, TaskEdit } from '../shared/types';
 
-const store = new JsonStore<{ tasks?: Task[] }>('pulse-tasks');
+const store = new JsonStore<{ tasks?: Task[] }>('nudge-tasks');
 
 /** Backfill fields added after a task was first saved, so old stores still load. */
 function normalize(t: Partial<Task> & { id: string; title: string }): Task {

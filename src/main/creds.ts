@@ -20,7 +20,7 @@ interface Persisted extends Record<string, unknown> {
 
 let store: JsonStore<Persisted> | null = null;
 function getStore(): JsonStore<Persisted> {
-  if (store === null) store = new JsonStore<Persisted>('pulse-creds');
+  if (store === null) store = new JsonStore<Persisted>('nudge-creds');
   return store;
 }
 
