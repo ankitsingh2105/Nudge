@@ -865,7 +865,6 @@ pre code {
   margin-top: 48px;
   padding: 22px 24px;
   border: 1px solid var(--line-strong);
-  border-left: 3px solid var(--warn);
   border-radius: var(--radius);
   background: var(--panel);
 }
