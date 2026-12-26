@@ -84,3 +84,39 @@ export function demoCalendar(now = Date.now()): import('../shared/types').Calend
     fetchedAt: now,
   };
 }
+
+/** A made-up search, so the search screen can be shown without anyone's history. */
+export function demoSearch(query: string, now = Date.now()): import('../shared/history-core').SearchResult {
+  if (!query.trim()) return { hits: [], people: [], about: '', latest: false };
+  const DAY = 86_400_000;
+  const hit = (id: string, title: string, author: string, preview: string, daysAgo: number, score: number) => {
+    const item: Notification = {
+      id: `slack:demo:s${id}`,
+      source: 'slack',
+      title,
+      author,
+      preview,
+      tsMs: now - daysAgo * DAY,
+      openUrl: 'https://slack.com',
+      reply: { kind: 'slack', channel: `CDEMOS${id}`, threadTs: '1' },
+    };
+    return { item, score };
+  };
+  return {
+    hits: [
+      hit('1', '#team', 'Maya Chen', 'let’s move our 1 on 1s to Thursday mornings from next week', 19, 0.71),
+      hit('2', 'Direct message', 'Maya Chen', 'can we do our one-on-one after the design review instead?', 41, 0.63),
+      hit('3', 'Direct message', 'Priya Nair', 'did you see @Maya Chen’s note? Thursday works for me', 18, 0.52),
+    ],
+    people: ['Maya Chen'],
+    about: 'the one-on-one meeting',
+    latest: false,
+  };
+}
+
+export function demoHistoryStatus(now = Date.now()): import('../shared/history-core').HistoryStatus {
+  return { count: 1284, embedded: 1284, oldestMs: now - 180 * 86_400_000, backfill: null, error: null };
+}
+
+export const DEMO_ANSWER =
+  'Maya said she wants to move the 1:1s to Thursday mornings from next week, and earlier asked to do one after the design review.';

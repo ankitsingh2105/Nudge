@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nudge · a little bot on your desktop that tells you what needs you</title>
-<meta name="description" content="Nudge is a small menu-bar bot. It rings you for Slack messages, ClickUp mentions, meetings and your own tasks, and searches your history by meaning. Everything runs on your own machine.">
+<meta name="description" content="Nudge is a small menu-bar bot. It rings you for Slack, ClickUp, meetings, tasks and timers, and searches your history by meaning. Runs on your own machine.">
 <meta name="theme-color" content="#08080b" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#f8f7f2" media="(prefers-color-scheme: light)">
 <meta name="color-scheme" content="dark light">
@@ -16,14 +16,14 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="nudge">
 <meta property="og:title" content="nudge · a little bot on your desktop that tells you what needs you">
-<meta property="og:description" content="Rings you for Slack, ClickUp, meetings and tasks. Searches your history by meaning. Runs on your own machine.">
+<meta property="og:description" content="Rings you for Slack, ClickUp, meetings, tasks and timers. Searches your history by meaning. Runs on your own machine.">
 <meta property="og:image" content="assets/demo-poster.png">
 <meta property="og:image:width" content="960">
 <meta property="og:image:height" content="540">
 <meta property="og:image:alt" content="The Nudge demo video poster.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="nudge · a little bot on your desktop that tells you what needs you">
-<meta name="twitter:description" content="Rings you for Slack, ClickUp, meetings and tasks. Searches your history by meaning. Runs on your own machine.">
+<meta name="twitter:description" content="Rings you for Slack, ClickUp, meetings, tasks and timers. Searches your history by meaning. Runs on your own machine.">
 <meta name="twitter:image" content="assets/demo-poster.png">
 </head>
 <body>
@@ -60,7 +60,7 @@
       <p class="lede">Nudge sits in your menu bar and on the edge of your screen. When a Slack message, a ClickUp mention, a meeting or a task needs you, the bot hops, rings and says so. One click takes you there.</p>
       <p class="cta">
         <a class="btn btn-primary" href="#install"><span aria-hidden="true">› </span>build from source</a>
-        <a class="btn" href="#demo">watch the 43-second demo</a>
+        <a class="btn" href="#demo">watch the 56-second demo</a>
       </p>
     </div>
 
@@ -84,22 +84,25 @@
       <video controls preload="none" playsinline poster="assets/demo-poster.png" src="assets/nudge-demo.mp4" width="960" height="540">
         Your browser cannot play this video. <a href="assets/nudge-demo.mp4">Download the demo (mp4)</a>.
       </video>
-      <figcaption>Demo uses made-up data. Narration voice: ElevenLabs.</figcaption>
+      <figcaption>Demo uses made-up data, except the public trending list. Narration voice: ElevenLabs.</figcaption>
     </figure>
   </section>
 
   <!-- what it watches -->
   <section class="section wrap" id="features" aria-labelledby="features-h">
     <h2 id="features-h"><span class="slash" aria-hidden="true">// </span>what it watches</h2>
-    <p class="section-lede">Five feeds in one narrow panel, and one bot that speaks up when any of them needs you. Screenshots show made-up demo data.</p>
+    <p class="section-lede">Seven tabs in one panel, plus search and settings, and one bot that speaks up when something needs you. Screenshots show made-up demo data, except the trending list, which is the real one from the day of the capture.</p>
 
     <div class="shots" id="shots">
       <div class="tabs" role="tablist" aria-label="Screenshots" hidden>
         <button role="tab" id="tab-slack" aria-controls="panel-slack" aria-selected="true">slack</button>
         <button role="tab" id="tab-clickup" aria-controls="panel-clickup" aria-selected="false" tabindex="-1">clickup</button>
-        <button role="tab" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1">calendar</button>
         <button role="tab" id="tab-tasks" aria-controls="panel-tasks" aria-selected="false" tabindex="-1">tasks</button>
+        <button role="tab" id="tab-timer" aria-controls="panel-timer" aria-selected="false" tabindex="-1">timer</button>
+        <button role="tab" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1">calendar</button>
+        <button role="tab" id="tab-search" aria-controls="panel-search" aria-selected="false" tabindex="-1">search</button>
         <button role="tab" id="tab-trending" aria-controls="panel-trending" aria-selected="false" tabindex="-1">trending</button>
+        <button role="tab" id="tab-artifacts" aria-controls="panel-artifacts" aria-selected="false" tabindex="-1">artifacts</button>
         <button role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">settings</button>
       </div>
 
@@ -115,8 +118,8 @@
           </ul>
         </div>
         <figure class="frame">
-          <img src="assets/slack.png" width="460" height="580" loading="lazy" decoding="async"
-               alt="The Nudge slack tab: five messages from direct messages, a group message and the #design and #engineering channels, each with reply and open actions; channel messages also have a mute action.">
+          <img src="assets/slack.png" width="640" height="580" loading="lazy" decoding="async"
+               alt="The Nudge slack tab, first in a tab row that reads slack, clickup, tasks, timer, calendar, trend, artifacts: five messages from direct messages, a group message and the #design and #engineering channels, each with reply and open actions; channel messages also have a mute action.">
         </figure>
       </article>
 
@@ -130,23 +133,8 @@
           </ul>
         </div>
         <figure class="frame">
-          <img src="assets/clickup.png" width="460" height="580" loading="lazy" decoding="async"
-               alt="The Nudge clickup tab: a mentions list with two comments that mention you, and an assigned list with one task, Write the launch FAQ, due Friday.">
-        </figure>
-      </article>
-
-      <article class="shot" id="panel-calendar" aria-labelledby="h-calendar">
-        <div class="shot-text">
-          <h3 id="h-calendar">calendar</h3>
-          <p>Google Calendar. Nudge rings one minute before every meeting, whatever you clicked earlier.</p>
-          <ul class="marks">
-            <li>Missed it? It keeps ringing: every 30 seconds, then every 2 minutes.</li>
-            <li>Join the call in one click from the alarm.</li>
-          </ul>
-        </div>
-        <figure class="frame">
-          <img src="assets/calendar.png" width="460" height="580" loading="lazy" decoding="async"
-               alt="The Nudge calendar tab: a highlighted banner says Design review starts in 7 minutes with a join now link, above a list of the week's meetings, each with a join button.">
+          <img src="assets/clickup.png" width="640" height="580" loading="lazy" decoding="async"
+               alt="The Nudge clickup tab: a mentions list with two comments that mention you, from Maya Chen and Priya Nair, and an assigned list with one task, Write the launch FAQ, due Friday.">
         </figure>
       </article>
 
@@ -160,8 +148,54 @@
           </ul>
         </div>
         <figure class="frame">
-          <img src="assets/tasks.png" width="460" height="580" loading="lazy" decoding="async"
-               alt="The Nudge tasks tab: an add-a-task box with reminder presets from 5 minutes to 1 hour, and three tasks, two of them with alarm times and durations.">
+          <img src="assets/tasks.png" width="640" height="580" loading="lazy" decoding="async"
+               alt="The Nudge tasks tab: an add-a-task box with a duration, reminder presets from 5 minutes to 1 hour and a time field, above three tasks. Send the invoice to Acme and Review Leo's onboarding screens have alarm times and durations; Book flights for the offsite has no set time and a start button.">
+        </figure>
+      </article>
+
+      <article class="shot" id="panel-timer" aria-labelledby="h-timer">
+        <div class="shot-text">
+          <h3 id="h-timer">timer</h3>
+          <p>A stopwatch with laps, and a countdown timer.</p>
+          <ul class="marks">
+            <li>Start a countdown from a preset or a typed length (<code>90</code>, <code>1:30</code>, <code>45s</code>, <code>1h30m</code>), with an optional label.</li>
+            <li>It rings like a task alarm when it reaches zero.</li>
+            <li>Both keep running in the menu bar with the panel shut, and across a quit.</li>
+          </ul>
+        </div>
+        <figure class="frame">
+          <img src="assets/timer.png" width="640" height="580" loading="lazy" decoding="async"
+               alt="The Nudge timer tab: a stopwatch at 5.44 seconds with two laps and reset, lap and pause actions, above a countdown labelled focus with 24:59 left and reset, +1m, +5m and pause actions.">
+        </figure>
+      </article>
+
+      <article class="shot" id="panel-calendar" aria-labelledby="h-calendar">
+        <div class="shot-text">
+          <h3 id="h-calendar">calendar</h3>
+          <p>Google Calendar. Nudge rings one minute before every meeting, whatever you clicked earlier.</p>
+          <ul class="marks">
+            <li>Missed it? It keeps ringing: every 30 seconds, then every 2 minutes.</li>
+            <li>Join the call in one click from the alarm.</li>
+          </ul>
+        </div>
+        <figure class="frame">
+          <img src="assets/calendar.png" width="640" height="580" loading="lazy" decoding="async"
+               alt="The Nudge calendar tab: a highlighted banner says Design review starts in 7 minutes, with join now and dismiss, above the next seven days of meetings grouped by day, from Design review to a 1:1 with Maya, each with a join button.">
+        </figure>
+      </article>
+
+      <article class="shot" id="panel-search" aria-labelledby="h-search">
+        <div class="shot-text">
+          <h3 id="h-search">search</h3>
+          <p>Ask in plain words. A name narrows it to that person; the rest is matched by meaning, not keywords.</p>
+          <ul class="marks">
+            <li>Open it with ⌕ or <kbd>⌘</kbd><kbd>F</kbd>.</li>
+            <li>It runs on your own machine. More in <a href="#search">smart search</a>, below.</li>
+          </ul>
+        </div>
+        <figure class="frame">
+          <img src="assets/search.png" width="640" height="580" loading="lazy" decoding="async"
+               alt="Nudge smart search: the question what did Maya say about the 1:1s, a written answer that Maya wants to move the 1:1s to Thursday mornings from next week, and three matching messages, two from Maya Chen and one from Priya Nair, each with reply and open actions.">
         </figure>
       </article>
 
@@ -174,25 +208,37 @@
           </ul>
         </div>
         <figure class="frame">
-          <img src="assets/trending.png" width="460" height="580" loading="lazy" decoding="async"
-               alt="The Nudge trending tab: a ranked list of today's trending GitHub repositories with language, star count and stars gained today, and a switch to Hugging Face.">
+          <img src="assets/trending.png" width="640" height="580" loading="lazy" decoding="async"
+               alt="The Nudge trend tab: today's top five trending GitHub repositories, ranked, each with a description, language, star count and stars gained today, and a switch to Hugging Face.">
+        </figure>
+      </article>
+
+      <article class="shot" id="panel-artifacts" aria-labelledby="h-artifacts">
+        <div class="shot-text">
+          <h3 id="h-artifacts">artifacts</h3>
+          <p>Save links you want to keep, with a title.</p>
+        </div>
+        <figure class="frame">
+          <img src="assets/artifacts.png" width="640" height="580" loading="lazy" decoding="async"
+               alt="The Nudge artifacts tab: a box with title and link fields and an add button, above four saved links: API style guide, Pricing dashboard, Onboarding designs and Q3 launch plan, each showing its site with edit and remove actions.">
         </figure>
       </article>
 
       <article class="shot" id="panel-settings" aria-labelledby="h-settings">
         <div class="shot-text">
           <h3 id="h-settings">settings</h3>
-          <p>Short, and all of it on one screen.</p>
+          <p>Short, and all in one place.</p>
           <ul class="marks">
             <li>Notifications and sounds, each can be turned off.</li>
             <li>Pick the theme colour and the bot's colour.</li>
             <li>Muted Slack channels, to unmute.</li>
+            <li>Your own key for written search answers. Off by default.</li>
             <li>Light and dark theme.</li>
           </ul>
         </div>
         <figure class="frame">
-          <img src="assets/settings.png" width="460" height="580" loading="lazy" decoding="async"
-               alt="The Nudge settings screen: check interval, notification and sound toggles, theme and bot colour swatches, muted Slack channels, the trending reminder and the calendar connection.">
+          <img src="assets/settings.png" width="640" height="580" loading="lazy" decoding="async"
+               alt="The Nudge settings screen: check interval, notification, sound and badge toggles, theme and bot colour swatches, muted Slack channels, and the AI answers in search section, switched on with a provider, a model and a saved key.">
         </figure>
       </article>
     </div>
@@ -211,8 +257,8 @@
         <dd>Lives in the menu bar. <kbd>⌥</kbd><kbd>⌘</kbd><kbd>P</kbd> opens it.</dd>
       </div>
       <div>
-        <dt>artifacts</dt>
-        <dd>Save links you want to keep, with a title.</dd>
+        <dt>stays local</dt>
+        <dd>Runs only on your machine: your tokens and data never leave it.</dd>
       </div>
     </dl>
   </section>

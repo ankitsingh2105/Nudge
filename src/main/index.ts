@@ -6,7 +6,7 @@
  * at a glance: launching it opens the panel, the tray shows an icon with the
  * unread count, and ⌥⌘P opens the panel from anywhere.
  */
-import { DEMO, demoCalendar, demoFeed, demoStatus } from './demo';
+import { DEMO, DEMO_ANSWER, demoCalendar, demoFeed, demoHistoryStatus, demoSearch, demoStatus } from './demo';
 import { aiStatus, answerFromHits, setAi } from './ai';
 import type { AnswerResult } from '../shared/answer-core';
 import { addToHistory, historyStatus, maybeBackfillClickup, maybeBackfillSlack, searchHistory } from './history';
@@ -365,14 +365,17 @@ function registerIpc(): void {
     return result;
   });
 
-  ipcMain.handle('history:search', (_e, query: string) => searchHistory(String(query ?? '')));
-  ipcMain.handle('history:status', () => historyStatus());
+  ipcMain.handle('history:search', (_e, query: string) =>
+    DEMO ? demoSearch(String(query ?? '')) : searchHistory(String(query ?? '')),
+  );
+  ipcMain.handle('history:status', () => (DEMO ? demoHistoryStatus() : historyStatus()));
   // The written answer: main re-runs the search itself, so only a question crosses from the panel.
   ipcMain.handle('history:answer', async (_e, query: string): Promise<AnswerResult> => {
+    if (DEMO) return { ok: true, text: DEMO_ANSWER };
     const result = await searchHistory(String(query ?? ''));
     return answerFromHits(String(query ?? ''), result.hits, result.latest);
   });
-  ipcMain.handle('ai:status', () => aiStatus());
+  ipcMain.handle('ai:status', () => (DEMO ? { ...aiStatus(), hasKey: true } : aiStatus()));
   ipcMain.handle('ai:set', (_e, input: Parameters<typeof setAi>[0]) => setAi(input ?? {}));
   ipcMain.handle('feed:list', () => (DEMO ? demoFeed() : getLastFeed()));
   ipcMain.handle('feed:pollNow', async () => {

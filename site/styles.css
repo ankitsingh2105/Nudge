@@ -479,10 +479,12 @@ figcaption {
 
 .shot {
   display: grid;
-  /* 474px = the 460px screenshot at natural size + frame padding and border */
-  grid-template-columns: minmax(0, 1fr) minmax(0, 474px);
+  /* 654px = the 640px screenshot at natural size + frame padding and border.
+     The text column never goes under 320px: the picture shrinks first, then
+     the two stack (see the 1000px rule below). */
+  grid-template-columns: minmax(320px, 1fr) minmax(0, 654px);
   align-items: start;
-  gap: 48px;
+  gap: 40px;
 }
 .shot[hidden] {
   display: none;
@@ -520,7 +522,7 @@ figcaption {
 .frame img {
   display: block;
   width: 100%;
-  max-width: 460px;
+  max-width: 640px;
   border-radius: 5px;
 }
 
@@ -716,6 +718,14 @@ figcaption {
   font-weight: 700;
   white-space: pre;
 }
+.checks li > div {
+  min-width: 0;
+}
+/* the long Application Support path must be able to break on narrow columns */
+.checks code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .checks p {
   margin-top: 6px;
   max-width: 52ch;
@@ -876,20 +886,31 @@ pre code {
 }
 
 /* ---------- responsive ---------- */
+@media (max-width: 1000px) {
+  .shot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .frame {
+    width: 100%;
+    max-width: 654px;
+  }
+  /* nine tabs: wrap onto a second row instead of scrolling out of sight */
+  .tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
 @media (max-width: 860px) {
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 56px;
     padding-block: 56px;
   }
-  .shot,
   .split {
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
-  }
-  .frame {
-    width: 100%;
-    max-width: 474px;
   }
   .faux {
     width: 100%;
@@ -929,10 +950,6 @@ pre code {
   .bubble {
     white-space: normal;
     text-wrap: balance;
-  }
-  .tabs {
-    flex-wrap: wrap;
-    overflow-x: visible;
   }
   .tabs button {
     padding: 8px 10px;

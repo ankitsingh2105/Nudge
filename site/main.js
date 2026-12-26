@@ -136,6 +136,7 @@
       'maya mentioned you in #design',
       'design review in 5 min',
       'task due: send the invoice',
+      "time's up: tea",
       'hi! you have a meet to join',
       'priya replied to your comment'
     ];

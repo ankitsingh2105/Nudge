@@ -10,13 +10,17 @@ rings and says so — one click takes you straight there.
 
 | Slack | ClickUp | Tasks |
 |---|---|---|
-| <img src="docs/slack.png" width="260"> | <img src="docs/clickup.png" width="260"> | <img src="docs/tasks.png" width="260"> |
+| <img src="docs/slack.png" width="280"> | <img src="docs/clickup.png" width="280"> | <img src="docs/tasks.png" width="280"> |
 
-| Calendar | Trending | Settings |
+| Timer | Calendar | Smart search |
 |---|---|---|
-| <img src="docs/calendar.png" width="260"> | <img src="docs/trending.png" width="260"> | <img src="docs/settings.png" width="260"> |
+| <img src="docs/timer.png" width="280"> | <img src="docs/calendar.png" width="280"> | <img src="docs/search.png" width="280"> |
 
-<sub>Screenshots use made-up demo data (`--demo`). Demo narration voice: ElevenLabs.</sub>
+| Trending | Artifacts | Settings |
+|---|---|---|
+| <img src="docs/trending.png" width="280"> | <img src="docs/artifacts.png" width="280"> | <img src="docs/settings.png" width="280"> |
+
+<sub>Screenshots use made-up demo data (`--demo`), except the trending list, which is the real public one. Demo narration voice: ElevenLabs.</sub>
 
 Everything runs on your own Mac. Your tokens, tasks and calendar sign-in are
 stored in `~/Library/Application Support/pulse-desktop/`, never in this folder,
