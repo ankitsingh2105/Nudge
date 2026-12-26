@@ -1,0 +1,11 @@
+# Netlify headers. Lives in the publish folder so it applies to drag-and-drop,
+# CLI and Git deploys alike.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Screenshots, poster and the demo video. File names are not fingerprinted,
+# so cache for a week and let the browser revalidate after that.
+/assets/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

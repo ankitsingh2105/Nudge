@@ -1257,7 +1257,7 @@ html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar-thumb {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
-  color: var(--text);
+  color: var(--fg);
   font: 13px/1.3 var(--mono);
   outline: none;
 }
@@ -1289,7 +1289,7 @@ html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar-thumb {
   padding: 10px 12px;
   border: 1px solid var(--green);
   border-radius: 8px;
-  color: var(--text);
+  color: var(--fg);
   font: 13px/1.5 var(--mono);
   white-space: pre-wrap;
 }
@@ -1303,6 +1303,6 @@ html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar-thumb {
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--panel);
-  color: var(--text);
+  color: var(--fg);
   font: 12px/1.3 var(--mono);
 }

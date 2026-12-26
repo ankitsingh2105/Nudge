@@ -1,0 +1,12 @@
+# Nudge marketing site: plain static files, no build step.
+#
+# base = "site" keeps Netlify out of the repo root, where package.json belongs
+# to the Electron app and would trigger a pointless (and slow) npm install.
+# publish is relative to base.
+#
+# Headers live in site/_headers, so they also apply when the site/ folder is
+# deployed by drag-and-drop (this file is not uploaded in that case).
+[build]
+  base = "site"
+  publish = "."
+  command = ""

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nudge · a little bot on your desktop that tells you what needs you</title>
+<meta name="description" content="Nudge is a small menu-bar bot. It rings you for Slack messages, ClickUp mentions, meetings and your own tasks, and searches your history by meaning. Everything runs on your own machine.">
+<meta name="theme-color" content="#08080b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f8f7f2" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+
+<!-- Before going live: social crawlers need absolute URLs. Once the Netlify domain is known,
+     make og:image and twitter:image absolute and add og:url and a rel="canonical" link. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="nudge">
+<meta property="og:title" content="nudge · a little bot on your desktop that tells you what needs you">
+<meta property="og:description" content="Rings you for Slack, ClickUp, meetings and tasks. Searches your history by meaning. Runs on your own machine.">
+<meta property="og:image" content="assets/demo-poster.png">
+<meta property="og:image:width" content="960">
+<meta property="og:image:height" content="540">
+<meta property="og:image:alt" content="The Nudge demo video poster.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="nudge · a little bot on your desktop that tells you what needs you">
+<meta name="twitter:description" content="Rings you for Slack, ClickUp, meetings and tasks. Searches your history by meaning. Runs on your own machine.">
+<meta name="twitter:image" content="assets/demo-poster.png">
+</head>
+<body>
+<a class="skip" href="#main">skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#top" aria-label="nudge, back to top">
+      <svg class="blob" viewBox="20 24 60 56" width="24" height="22" aria-hidden="true" shape-rendering="crispEdges">
+        <g class="blob-body"><rect x="28" y="24" width="44" height="10"/><rect x="20" y="34" width="60" height="38"/><rect x="28" y="72" width="44" height="8"/></g>
+        <g class="blob-eyes"><rect x="34" y="44" width="9" height="14"/><rect x="57" y="44" width="9" height="14"/></g>
+      </svg>
+      <span>nudge</span>
+    </a>
+    <nav aria-label="Sections">
+      <ul class="nav">
+        <li><a href="#features">features</a></li>
+        <li><a href="#search">search</a></li>
+        <li><a href="#privacy">privacy</a></li>
+        <li><a href="#install">install</a></li>
+        <li><a class="nav-gh" href="https://github.com/ankitsingh2105/Nudge" rel="noopener">github<span aria-hidden="true"> ↗</span></a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- hero -->
+  <section class="hero wrap" id="top">
+    <div class="hero-copy">
+      <p class="kicker">// menu-bar bot · macos · source on github</p>
+      <h1>A little bot on your desktop that tells you what needs you.</h1>
+      <p class="lede">Nudge sits in your menu bar and on the edge of your screen. When a Slack message, a ClickUp mention, a meeting or a task needs you, the bot hops, rings and says so. One click takes you there.</p>
+      <p class="cta">
+        <a class="btn btn-primary" href="#install"><span aria-hidden="true">› </span>build from source</a>
+        <a class="btn" href="#demo">watch the 43-second demo</a>
+      </p>
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <div class="bubble" id="bubble"><span class="bubble-text" id="bubble-text">maya mentioned you in #design</span></div>
+      <div class="bob">
+        <svg class="blob hero-blob" id="hero-blob" viewBox="20 24 60 56" width="132" height="123" shape-rendering="crispEdges">
+          <g class="blob-body"><rect x="28" y="24" width="44" height="10"/><rect x="20" y="34" width="60" height="38"/><rect x="28" y="72" width="44" height="8"/></g>
+          <g class="blob-eyes blink"><rect x="34" y="44" width="9" height="14"/><rect x="57" y="44" width="9" height="14"/></g>
+        </svg>
+      </div>
+      <div class="ground"></div>
+      <p class="stage-note">The widget, roughly. It sits on any screen edge.</p>
+    </div>
+  </section>
+
+  <!-- demo -->
+  <section class="section wrap" id="demo" aria-labelledby="demo-h">
+    <h2 id="demo-h"><span class="slash" aria-hidden="true">// </span>the demo</h2>
+    <figure class="video">
+      <video controls preload="none" playsinline poster="assets/demo-poster.png" src="assets/nudge-demo.mp4" width="960" height="540">
+        Your browser cannot play this video. <a href="assets/nudge-demo.mp4">Download the demo (mp4)</a>.
+      </video>
+      <figcaption>Demo uses made-up data. Narration voice: ElevenLabs.</figcaption>
+    </figure>
+  </section>
+
+  <!-- what it watches -->
+  <section class="section wrap" id="features" aria-labelledby="features-h">
+    <h2 id="features-h"><span class="slash" aria-hidden="true">// </span>what it watches</h2>
+    <p class="section-lede">Five feeds in one narrow panel, and one bot that speaks up when any of them needs you. Screenshots show made-up demo data.</p>
+
+    <div class="shots" id="shots">
+      <div class="tabs" role="tablist" aria-label="Screenshots" hidden>
+        <button role="tab" id="tab-slack" aria-controls="panel-slack" aria-selected="true">slack</button>
+        <button role="tab" id="tab-clickup" aria-controls="panel-clickup" aria-selected="false" tabindex="-1">clickup</button>
+        <button role="tab" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1">calendar</button>
+        <button role="tab" id="tab-tasks" aria-controls="panel-tasks" aria-selected="false" tabindex="-1">tasks</button>
+        <button role="tab" id="tab-trending" aria-controls="panel-trending" aria-selected="false" tabindex="-1">trending</button>
+        <button role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">settings</button>
+      </div>
+
+      <article class="shot" id="panel-slack" aria-labelledby="h-slack">
+        <div class="shot-text">
+          <h3 id="h-slack">slack</h3>
+          <p>Your @mentions and DMs in one feed, with names instead of user IDs.</p>
+          <ul class="marks">
+            <li>Reply from Nudge, threaded under the message, sent as you.</li>
+            <li>Open any message straight in Slack in the browser.</li>
+            <li>Mute a channel with one click; unmute it in settings.</li>
+            <li>Team attendance roll-calls are filtered out.</li>
+          </ul>
+        </div>
+        <figure class="frame">
+          <img src="assets/slack.png" width="460" height="580" loading="lazy" decoding="async"
+               alt="The Nudge slack tab: five messages from direct messages, a group message and the #design and #engineering channels, each with reply and open actions; channel messages also have a mute action.">
+        </figure>
+      </article>
+
+      <article class="shot" id="panel-clickup" aria-labelledby="h-clickup">
+        <div class="shot-text">
+          <h3 id="h-clickup">clickup</h3>
+          <p>Comments that @mention you, and the tasks assigned to you.</p>
+          <ul class="marks">
+            <li>Reply to a mention without leaving Nudge.</li>
+            <li>Or open the task in ClickUp.</li>
+          </ul>
+        </div>
+        <figure class="frame">
+          <img src="assets/clickup.png" width="460" height="580" loading="lazy" decoding="async"
+               alt="The Nudge clickup tab: a mentions list with two comments that mention you, and an assigned list with one task, Write the launch FAQ, due Friday.">
+        </figure>
+      </article>
+
+      <article class="shot" id="panel-calendar" aria-labelledby="h-calendar">
+        <div class="shot-text">
+          <h3 id="h-calendar">calendar</h3>
+          <p>Google Calendar. Nudge rings one minute before every meeting, whatever you clicked earlier.</p>
+          <ul class="marks">
+            <li>Missed it? It keeps ringing: every 30 seconds, then every 2 minutes.</li>
+            <li>Join the call in one click from the alarm.</li>
+          </ul>
+        </div>
+        <figure class="frame">
+          <img src="assets/calendar.png" width="460" height="580" loading="lazy" decoding="async"
+               alt="The Nudge calendar tab: a highlighted banner says Design review starts in 7 minutes with a join now link, above a list of the week's meetings, each with a join button.">
+        </figure>
+      </article>
+
+      <article class="shot" id="panel-tasks" aria-labelledby="h-tasks">
+        <div class="shot-text">
+          <h3 id="h-tasks">tasks</h3>
+          <p>Quick local to-dos of your own, with a start time and a duration.</p>
+          <ul class="marks">
+            <li>An alarm when a task is due.</li>
+            <li>Snooze it, extend it, or mark it done.</li>
+          </ul>
+        </div>
+        <figure class="frame">
+          <img src="assets/tasks.png" width="460" height="580" loading="lazy" decoding="async"
+               alt="The Nudge tasks tab: an add-a-task box with reminder presets from 5 minutes to 1 hour, and three tasks, two of them with alarm times and durations.">
+        </figure>
+      </article>
+
+      <article class="shot" id="panel-trending" aria-labelledby="h-trending">
+        <div class="shot-text">
+          <h3 id="h-trending">trending</h3>
+          <p>Today's top GitHub and Hugging Face repositories.</p>
+          <ul class="marks">
+            <li>A reminder at 10:00 and 11:00 every day to look at them.</li>
+          </ul>
+        </div>
+        <figure class="frame">
+          <img src="assets/trending.png" width="460" height="580" loading="lazy" decoding="async"
+               alt="The Nudge trending tab: a ranked list of today's trending GitHub repositories with language, star count and stars gained today, and a switch to Hugging Face.">
+        </figure>
+      </article>
+
+      <article class="shot" id="panel-settings" aria-labelledby="h-settings">
+        <div class="shot-text">
+          <h3 id="h-settings">settings</h3>
+          <p>Short, and all of it on one screen.</p>
+          <ul class="marks">
+            <li>Notifications and sounds, each can be turned off.</li>
+            <li>Pick the theme colour and the bot's colour.</li>
+            <li>Muted Slack channels, to unmute.</li>
+            <li>Light and dark theme.</li>
+          </ul>
+        </div>
+        <figure class="frame">
+          <img src="assets/settings.png" width="460" height="580" loading="lazy" decoding="async"
+               alt="The Nudge settings screen: check interval, notification and sound toggles, theme and bot colour swatches, muted Slack channels, the trending reminder and the calendar connection.">
+        </figure>
+      </article>
+    </div>
+
+    <dl class="also">
+      <div>
+        <dt>the widget</dt>
+        <dd>A small animated bot on the edge of your screen. It says what needs you ("hi! you have a meet to join") and moves like an alarm. Drag it to any edge.</dd>
+      </div>
+      <div>
+        <dt>one click</dt>
+        <dd>Clicking the bot opens Nudge on the tab the alert was about.</dd>
+      </div>
+      <div>
+        <dt>from anywhere</dt>
+        <dd>Lives in the menu bar. <kbd>⌥</kbd><kbd>⌘</kbd><kbd>P</kbd> opens it.</dd>
+      </div>
+      <div>
+        <dt>artifacts</dt>
+        <dd>Save links you want to keep, with a title.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- smart search -->
+  <section class="section wrap" id="search" aria-labelledby="search-h">
+    <h2 id="search-h"><span class="slash" aria-hidden="true">// </span>smart search</h2>
+    <div class="split">
+      <ol class="points">
+        <li>
+          <h3>Ask in plain words</h3>
+          <p>"what did Maya say about the 1:1s". A name narrows it to that person; the rest is matched by meaning, not keywords.</p>
+        </li>
+        <li>
+          <h3>Matched on your own machine</h3>
+          <p>A small bundled model (all-MiniLM-L6-v2) searches everything Nudge has kept, plus a one-time 6-month backfill of Slack and ClickUp. Nothing is sent anywhere.</p>
+        </li>
+        <li>
+          <h3>A written answer, if you want one</h3>
+          <p>Add your own Anthropic, Gemini or OpenAI key in settings and a short answer appears above the results. Off by default.</p>
+        </li>
+      </ol>
+
+      <figure class="faux" aria-label="Illustration of a smart search result, with made-up data">
+        <div class="faux-bar"><span class="faux-dot"></span>search<span class="faux-key">⌘F</span></div>
+        <div class="faux-query"><span class="prompt" aria-hidden="true">› </span>what did Maya say about the 1:1s<span class="caret" aria-hidden="true"></span></div>
+        <div class="faux-answer">
+          <p class="faux-label">answer</p>
+          <p>Maya said the 1:1s move to Thursdays from next week, 30 minutes each.</p>
+        </div>
+        <p class="faux-label faux-count">2 matches</p>
+        <ul class="faux-rows">
+          <li>
+            <p class="faux-who"><span class="prompt" aria-hidden="true">› </span>Maya Chen <span class="faux-when">3w</span></p>
+            <p class="faux-where">#team</p>
+            <p class="faux-msg">moving our 1:1s to thursdays starting next week, 30 min each</p>
+          </li>
+          <li>
+            <p class="faux-who"><span class="prompt" aria-hidden="true">› </span>Priya Nair <span class="faux-when">3w</span></p>
+            <p class="faux-where">Direct message</p>
+            <p class="faux-msg">did you see maya's note? thursday works for me</p>
+          </li>
+        </ul>
+        <figcaption>An illustration, not a screenshot. Names and messages are made up.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- privacy -->
+  <section class="section wrap" id="privacy" aria-labelledby="privacy-h">
+    <h2 id="privacy-h"><span class="slash" aria-hidden="true">// </span>privacy</h2>
+    <p class="section-lede">Nudge has no server of its own. What it collects stays on your computer; it only talks to the services you connect.</p>
+    <ul class="checks">
+      <li><span class="mark" aria-hidden="true">[x]</span><div><h3>Local by default</h3><p>Your messages, tasks, history and the search index stay on your machine. Search runs there too.</p></div></li>
+      <li><span class="mark" aria-hidden="true">[x]</span><div><h3>Tokens stay out of the code</h3><p>Your tokens, tasks and calendar sign-in are stored in <code>~/Library/Application Support/pulse-desktop/</code>, never in the code folder, so sharing the code shares none of them.</p></div></li>
+      <li><span class="mark" aria-hidden="true">[x]</span><div><h3>What it talks to</h3><p>Nudge talks to Slack, ClickUp and your calendar to read your own items, and to GitHub and Hugging Face for the trending lists.</p></div></li>
+      <li><span class="mark" aria-hidden="true">[ ]</span><div><h3>AI answers are off until you add a key</h3><p>If you turn them on, each search sends the question and its top matches to the provider you chose. Nothing else changes.</p></div></li>
+      <li><span class="mark" aria-hidden="true">[x]</span><div><h3>Source is public</h3><p>Read the code yourself. <a href="https://github.com/ankitsingh2105/Nudge" rel="noopener">Source on GitHub</a>.</p></div></li>
+    </ul>
+  </section>
+
+  <!-- install -->
+  <section class="section wrap" id="install" aria-labelledby="install-h">
+    <h2 id="install-h"><span class="slash" aria-hidden="true">// </span>install</h2>
+    <p class="section-lede">There is no installer to download yet. You build Nudge from source, which takes a few minutes.</p>
+
+    <div class="steps">
+      <h3>macOS</h3>
+      <p class="req">Needs macOS 14 or later and Node 20 or later (<code>node -v</code>).</p>
+
+      <ol class="step-list">
+        <li>
+          <p>Get the code, then build the app.</p>
+          <pre><code>git clone https://github.com/ankitsingh2105/Nudge.git
+cd Nudge
+npm install
+npm run build
+npx electron-builder --mac --arm64 --dir -c.mac.identity=null --publish never</code></pre>
+          <p class="note">On an Intel Mac, use <code>--x64</code> instead of <code>--arm64</code>; the app then lands in <code>dist/mac/</code> instead of <code>dist/mac-arm64/</code>.</p>
+        </li>
+        <li>
+          <p>Sign the app for this Mac (it is not signed with an Apple developer ID), then copy it to Applications.</p>
+          <pre><code>codesign --force -s - dist/mac-arm64/Nudge.app/Contents/Resources/pulse-calendar
+codesign --force --deep -s - dist/mac-arm64/Nudge.app
+osascript -e 'quit app "Nudge"'
+ditto dist/mac-arm64/Nudge.app /Applications/Nudge.app
+open /Applications/Nudge.app</code></pre>
+        </li>
+        <li>
+          <p>Connect your own accounts in settings: a Slack user token, a ClickUp personal API token, and Google Calendar. The <a href="https://github.com/ankitsingh2105/Nudge#readme" rel="noopener">README</a> has the details. Never share a token.</p>
+        </li>
+      </ol>
+
+      <p class="note">Nudge does not update itself. To update, run <code>git pull</code> and repeat the build and install steps. Your settings, tokens and tasks survive a reinstall.</p>
+    </div>
+
+    <aside class="win" aria-labelledby="win-h">
+      <h3 id="win-h">Windows <span class="tag">untested</span></h3>
+      <p>The Windows build is set up but has not been tried on a real Windows machine yet. Expect rough edges, and treat the first run as a test.</p>
+      <p>To build the installer on Windows 10 or 11 (64-bit, Node 20 or later), get the code as in step 1 above, then:</p>
+      <pre><code>npm install
+npm run pack:win</code></pre>
+      <ul class="marks">
+        <li>Run it from a terminal opened with "Run as administrator", or with Windows Developer Mode switched on. Otherwise the build stops with "Cannot create symbolic link".</li>
+        <li>Or build it on GitHub: Actions → Windows build → Run workflow, then download the installer from the finished run.</li>
+        <li>The installer is <code>dist/Nudge-Setup-&lt;version&gt;-x64.exe</code>. It is not signed, so Windows SmartScreen will warn about an unknown publisher on first run.</li>
+        <li>The hotkey is <kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>P</kbd>. Connect the calendar with Google sign-in or the iCal link.</li>
+        <li>Smart search needs the Microsoft Visual C++ 2015-2022 runtime (x64). The GitHub build ships it inside the app; a build made on your own PC does not, so if smart search fails there, install that runtime from Microsoft.</li>
+      </ul>
+    </aside>
+
+    <p class="cta">
+      <a class="btn btn-primary" href="https://github.com/ankitsingh2105/Nudge" rel="noopener"><span aria-hidden="true">› </span>source on github</a>
+    </p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-in">
+    <svg class="blob" viewBox="20 24 60 56" width="30" height="28" aria-hidden="true" shape-rendering="crispEdges">
+      <g class="blob-body"><rect x="28" y="24" width="44" height="10"/><rect x="20" y="34" width="60" height="38"/><rect x="28" y="72" width="44" height="8"/></g>
+      <g class="blob-eyes"><rect x="34" y="44" width="9" height="14"/><rect x="57" y="44" width="9" height="14"/></g>
+    </svg>
+    <p>nudge. made for people with too many tabs.</p>
+    <p class="footer-links"><a href="https://github.com/ankitsingh2105/Nudge" rel="noopener">github<span aria-hidden="true"> ↗</span></a> <a href="#top">back to top<span aria-hidden="true"> ↑</span></a></p>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
