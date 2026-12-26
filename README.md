@@ -50,6 +50,7 @@ so sharing the code shares none of them.
 **Tasks**
 - Quick local to-dos with a start time and a duration
 - Alarm when a task is due, with snooze, extend and done
+- A stopwatch with laps on the same tab; it keeps running in the menu bar, and across a quit
 
 **Trending**
 - Today's top GitHub and Hugging Face repositories

@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 
+import type { StopwatchState } from '../shared/stopwatch-core';
 import type {
   AppSettings,
   AppStatus,
@@ -73,6 +74,14 @@ export interface PulseApi {
     complete: (id: string) => Promise<Task[]>;
     delete: (id: string) => Promise<Task[]>;
     onRefresh: (fn: () => void) => void;
+  };
+  stopwatch: {
+    get: () => Promise<StopwatchState>;
+    start: () => Promise<StopwatchState>;
+    pause: () => Promise<StopwatchState>;
+    reset: () => Promise<StopwatchState>;
+    lap: () => Promise<StopwatchState>;
+    onChange: (fn: (state: StopwatchState) => void) => () => void;
   };
   trending: {
     get: (source: TrendingSource) => Promise<TrendingState>;

@@ -12,6 +12,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { Task, TaskEdit } from '../../shared/types';
+import { Stopwatch } from './Stopwatch';
 
 const DURATIONS = [
   { label: '30m', ms: 30 * 60_000 },
@@ -220,6 +221,7 @@ export function TaskView() {
 
   return (
     <div className="pulse-tasks">
+      <Stopwatch />
       <div className="pulse-task-add">
         <input
           className="pulse-task-add__title"

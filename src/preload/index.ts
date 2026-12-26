@@ -6,6 +6,7 @@
  */
 import { contextBridge, ipcRenderer } from 'electron';
 import type { HistoryStatus, SearchResult } from '../shared/history-core';
+import type { StopwatchState } from '../shared/stopwatch-core';
 import type { AiProvider, AiStatus, AnswerResult } from '../shared/answer-core';
 import type {
   AppSettings,
@@ -82,6 +83,19 @@ const api = {
     delete: (id: string): Promise<Task[]> => ipcRenderer.invoke('tasks:delete', id),
     onRefresh: (fn: () => void): void => {
       ipcRenderer.on('tasks:refresh', () => fn());
+    },
+  },
+  stopwatch: {
+    get: (): Promise<StopwatchState> => ipcRenderer.invoke('stopwatch:get'),
+    start: (): Promise<StopwatchState> => ipcRenderer.invoke('stopwatch:start'),
+    pause: (): Promise<StopwatchState> => ipcRenderer.invoke('stopwatch:pause'),
+    reset: (): Promise<StopwatchState> => ipcRenderer.invoke('stopwatch:reset'),
+    lap: (): Promise<StopwatchState> => ipcRenderer.invoke('stopwatch:lap'),
+    /** Returns a function that stops listening. */
+    onChange: (fn: (state: StopwatchState) => void): (() => void) => {
+      const handler = (_e: unknown, state: StopwatchState) => fn(state);
+      ipcRenderer.on('stopwatch:changed', handler);
+      return () => ipcRenderer.removeListener('stopwatch:changed', handler);
     },
   },
   trending: {

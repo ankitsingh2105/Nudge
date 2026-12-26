@@ -401,6 +401,59 @@ html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar-thumb {
   cursor: default;
 }
 
+/* Stopwatch: one quiet row at 00:00.00, larger once it has time on it. */
+.pulse-sw {
+  margin: 4px 12px 8px;
+  padding: 0 2px;
+}
+.pulse-sw__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pulse-sw__label {
+  color: var(--faint);
+  font-size: 11px;
+}
+.pulse-sw__time {
+  margin-right: auto;
+  color: var(--muted);
+  font: 500 12px/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.pulse-sw--on .pulse-sw__time {
+  color: var(--fg);
+  font-size: 20px;
+  font-weight: 600;
+}
+.pulse-sw--running .pulse-sw__time {
+  color: var(--green);
+}
+.pulse-sw__laps {
+  max-height: 92px;
+  overflow-y: auto;
+  margin: 6px 0 0;
+  padding: 4px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.pulse-sw__laps li {
+  display: flex;
+  gap: 12px;
+  padding: 2px 0;
+}
+.pulse-sw__lap-n {
+  width: 44px;
+  color: var(--faint);
+}
+.pulse-sw__lap-split {
+  color: var(--fg);
+  margin-right: auto;
+}
+
 /* "remind in 5m / 15m / … or at a clock time" */
 .pulse-when {
   display: flex;

@@ -58,6 +58,17 @@ import {
   startTaskById,
   startTaskLoop,
 } from './tasks';
+import {
+  getStopwatch,
+  lapStopwatch,
+  onStopwatch,
+  pauseStopwatch,
+  resetStopwatch,
+  startStopwatch,
+  startStopwatchLoop,
+  stopStopwatchLoop,
+} from './stopwatch';
+import { elapsed, formatClock } from '../shared/stopwatch-core';
 import { getTrending, onTrending, refreshTrending, startTrendingLoop } from './trending';
 import {
   disconnectCalendar,
@@ -231,17 +242,30 @@ function announce(kind: AlertKind, text: string = SAYS[kind], view: string = VIE
   log('widget', `said: ${text}`);
 }
 
-function setTrayCount(unread: number): void {
+/** The unread count the tray last showed, so the stopwatch can redraw the title without a poll. */
+let trayUnread = 0;
+
+/**
+ * Draw the tray text: the unread count, and the stopwatch's time while it is
+ * running. Called with a count by the poller, and with none by the stopwatch.
+ */
+function setTrayCount(unread: number = trayUnread): void {
+  trayUnread = unread;
   if (tray === null) return;
+  const sw = getStopwatch();
+  const time = sw.running ? formatClock(elapsed(sw, Date.now())) : null;
   // Windows has no text beside a tray icon, so the count goes in the tooltip.
   if (process.platform === 'win32') {
-    tray.setToolTip(
-      unread > 0 ? `Nudge — ${unread > 99 ? '99+' : unread} unread (${HOTKEY_LABEL})` : `Nudge — ${HOTKEY_LABEL} to open`,
-    );
+    const base =
+      unread > 0 ? `Nudge — ${unread > 99 ? '99+' : unread} unread (${HOTKEY_LABEL})` : `Nudge — ${HOTKEY_LABEL} to open`;
+    tray.setToolTip(time !== null ? `${base}\nStopwatch ${time}` : base);
     return;
   }
   if (process.platform !== 'darwin') return;
-  tray.setTitle(unread > 0 ? ` ${unread > 99 ? '99+' : unread}` : '');
+  const count = unread > 0 ? ` ${unread > 99 ? '99+' : unread}` : '';
+  if (time === null) tray.setTitle(count);
+  // Fixed-width digits, so the icons beside it do not shift every second.
+  else tray.setTitle(count === '' ? ` ${time}` : `${count} · ${time}`, { fontType: 'monospacedDigit' });
 }
 
 function refreshTrayMenu(): void {
@@ -356,6 +380,12 @@ function registerIpc(): void {
   ipcMain.handle('tasks:edit', (_e, id: string, edit: TaskEdit) => editTaskById(id, edit));
   ipcMain.handle('tasks:complete', (_e, id: string) => completeTaskById(id));
   ipcMain.handle('tasks:delete', (_e, id: string) => deleteTaskById(id));
+
+  ipcMain.handle('stopwatch:get', () => getStopwatch());
+  ipcMain.handle('stopwatch:start', () => startStopwatch());
+  ipcMain.handle('stopwatch:pause', () => pauseStopwatch());
+  ipcMain.handle('stopwatch:reset', () => resetStopwatch());
+  ipcMain.handle('stopwatch:lap', () => lapStopwatch());
 
   ipcMain.handle('trending:get', (_e, source: TrendingSource) => getTrending(source));
   // Opening the tab refreshes only when today's list is due; the button forces it.
@@ -476,6 +506,17 @@ app.whenReady().then(() => {
   // Start polling (no-op each tick until credentials exist) and the task loop.
   startPollLoop();
   startTaskLoop();
+  // The stopwatch: the panel hears every change, and the menu bar shows the
+  // time once a second while it runs (one left running picks up where it was).
+  onStopwatch(
+    (state) => {
+      sendToPanel('stopwatch:changed', state);
+      setTrayCount();
+    },
+    () => setTrayCount(),
+  );
+  startStopwatchLoop();
+  if (getStopwatch().running) setTrayCount();
   onTrending((source, state) => sendToPanel('trending:state', source, state));
   startTrendingLoop();
 
@@ -538,6 +579,7 @@ app.on('browser-window-focus', () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  stopStopwatchLoop();
   // Guard against the widget being torn down unexpectedly during dev reloads.
   getWidget()?.destroy();
 });
