@@ -197,6 +197,12 @@ function workspaceLabel(): string {
   return clickupTeams.map((t) => t.name).join(', ');
 }
 
+/** The live ClickUp token, user id and workspaces, once resolved — for the search backfill. */
+let clickupTokenInUse = '';
+export function getClickupAuth(): { token: string; selfId: string; teamIds: string[] } | null {
+  return clickupSelf !== null && clickupTokenInUse !== '' ? { token: clickupTokenInUse, selfId: String(clickupSelf.id), teamIds: clickupTeams.map((t) => t.id) } : null;
+}
+
 /** The live Slack token and identity, once resolved — for the search backfill. */
 let slackTokenInUse = '';
 export function getSlackAuth(): { token: string; self: SlackSelf } | null {
@@ -205,6 +211,7 @@ export function getSlackAuth(): { token: string; self: SlackSelf } | null {
 
 function buildSources(creds: Credentials, force: boolean): PollSources {
   slackTokenInUse = creds.slackToken.trim();
+  clickupTokenInUse = creds.clickupToken.trim();
   const slackOn = creds.slackToken.trim() !== '';
   const clickupOn = creds.clickupToken.trim() !== '';
 

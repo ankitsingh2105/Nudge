@@ -9,7 +9,7 @@
 import { DEMO, demoCalendar, demoFeed, demoStatus } from './demo';
 import { aiStatus, answerFromHits, setAi } from './ai';
 import type { AnswerResult } from '../shared/answer-core';
-import { addToHistory, historyStatus, maybeBackfillSlack, searchHistory } from './history';
+import { addToHistory, historyStatus, maybeBackfillClickup, maybeBackfillSlack, searchHistory } from './history';
 import { app, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray } from 'electron';
 import {
   beginDrag,
@@ -33,6 +33,7 @@ import { credsStatus, loadCredentials, saveCredentials, updateInboxCreds } from 
 import {
   getLastFeed,
   getSlackAuth,
+  getClickupAuth,
   getStatus,
   markAllSeen,
   onNotifs,
@@ -392,6 +393,8 @@ app.whenReady().then(() => {
       addToHistory(getLastFeed());
       const slack = getSlackAuth();
       if (slack !== null) maybeBackfillSlack(slack.token, slack.self);
+      const clickup = getClickupAuth();
+      if (clickup !== null) maybeBackfillClickup(clickup.token, clickup.selfId, clickup.teamIds);
     }
     sendToWidget('widget:count', unread);
     setTrayCount(unread);

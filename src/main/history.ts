@@ -11,6 +11,7 @@
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { embed, EMBED_DIMS } from './embed';
 import { dataPath } from './store';
+import { backfillClickup, liveBackfillApi } from './clickup-backfill';
 import { log } from './log';
 import { getSettings } from './settings';
 import { backfillSlack, type SlackSelf } from './slack';
@@ -30,12 +31,18 @@ const EMBED_BATCH = 32;
 interface Persisted {
   items: HistItem[];
   slackBackfillDoneAt?: number;
+  clickupBackfillDoneAt?: number;
+  /** Tasks whose comments the ClickUp backfill has already read (cleared once it finishes). */
+  clickupTasksDone?: string[];
 }
 
 let items: HistItem[] = [];
 let ids = new Set<string>();
 let vectors: Float32Array[] = [];
 let slackBackfillDoneAt: number | undefined;
+let clickupBackfillDoneAt: number | undefined;
+let clickupTasksDone = new Set<string>();
+let clickupStep: string | null = null;
 let loaded = false;
 let backfillStep: string | null = null;
 let embedError: string | null = null;
@@ -50,6 +57,8 @@ function load(): void {
       const data = JSON.parse(readFileSync(file('json'), 'utf8')) as Persisted;
       items = data.items ?? [];
       slackBackfillDoneAt = data.slackBackfillDoneAt;
+      clickupBackfillDoneAt = data.clickupBackfillDoneAt;
+      clickupTasksDone = new Set(data.clickupTasksDone ?? []);
     }
     if (existsSync(file('vec'))) {
       const buf = readFileSync(file('vec'));
@@ -72,7 +81,7 @@ function saveSoon(): void {
   if (saveTimer !== null) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    const data: Persisted = { items, slackBackfillDoneAt };
+    const data: Persisted = { items, slackBackfillDoneAt, clickupBackfillDoneAt, clickupTasksDone: [...clickupTasksDone] };
     writeFileSync(file('json'), JSON.stringify(data), 'utf8');
   }, 2000);
 }
@@ -134,13 +143,51 @@ export function maybeBackfillSlack(token: string, self: SlackSelf): void {
     });
 }
 
+/**
+ * The one-time ClickUp backfill: assigned tasks and comments that mention you,
+ * last 180 days. Safe to call every poll. It is slow (comments are read task
+ * by task), so finished tasks are remembered and a restart resumes.
+ */
+let clickupRunning = false;
+let clickupRetryAfter = 0;
+export function maybeBackfillClickup(token: string, selfId: string, teamIds: string[]): void {
+  load();
+  if (clickupRunning || clickupBackfillDoneAt !== undefined || teamIds.length === 0 || Date.now() < clickupRetryAfter) return;
+  clickupRunning = true;
+  const since = Date.now() - BACKFILL_DAYS * 86_400_000;
+  log('history', `ClickUp backfill started — last ${BACKFILL_DAYS} days${clickupTasksDone.size > 0 ? ` (resuming, ${clickupTasksDone.size} tasks already read)` : ''}`);
+  void backfillClickup(liveBackfillApi(token), selfId, teamIds, since, {
+    onBatch: addToHistory,
+    progress: (step) => (clickupStep = step),
+    done: clickupTasksDone,
+    taskDone: (id) => {
+      clickupTasksDone.add(id);
+      saveSoon();
+    },
+  })
+    .then(() => {
+      clickupBackfillDoneAt = Date.now();
+      clickupTasksDone = new Set();
+      saveSoon();
+      log('history', `ClickUp backfill done — ${items.length} items in history`);
+    })
+    .catch((err) => {
+      clickupRetryAfter = Date.now() + 10 * 60_000;
+      log('history', `ClickUp backfill stopped: ${String(err)} — will resume in 10 minutes`);
+    })
+    .finally(() => {
+      clickupRunning = false;
+      clickupStep = null;
+    });
+}
+
 export function historyStatus(): HistoryStatus {
   load();
   return {
     count: items.length,
     embedded: vectors.length,
     oldestMs: items.length > 0 ? Math.min(...items.map((i) => i.tsMs)) : null,
-    backfill: backfilling ? (backfillStep ?? 'starting') : null,
+    backfill: backfilling ? (backfillStep ?? 'starting') : clickupRunning ? (clickupStep ?? 'ClickUp · starting') : null,
     error: embedError,
   };
 }
