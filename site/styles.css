@@ -26,8 +26,9 @@
   color-scheme: dark;
 }
 
+/* Light: the visitor's system setting, unless they picked a theme with the toggle. */
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme]) {
     --bg: #f8f7f2;
     --panel: #fffffb;
     --fg: #20201c;
@@ -46,6 +47,44 @@
     --eye: #fffffb;
     color-scheme: light;
   }
+}
+
+:root[data-theme='light'] {
+  --bg: #f8f7f2;
+  --panel: #fffffb;
+  --fg: #20201c;
+  --muted: #62625a;
+  --faint: #6c6c63;
+  --line: #e5e2d7;
+  --line-strong: #cfccbf;
+  --sel: #f0efe6;
+  --green: #137638;
+  --green-dim: #86c89f;
+  --green-soft: #e0f2e4;
+  --green-soft-hover: #d0ebd6;
+  --warn: #a44a08;
+  --warn-soft: #f6eddb;
+  --on-green: #fffffb;
+  --eye: #fffffb;
+  color-scheme: light;
+}
+
+.theme-toggle {
+  display: none;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  line-height: 1;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+.js .theme-toggle {
+  display: inline-block;
+}
+.theme-toggle:hover {
+  color: var(--fg);
 }
 
 *,

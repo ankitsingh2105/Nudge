@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#f8f7f2" media="(prefers-color-scheme: light)">
 <meta name="color-scheme" content="dark light">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>(function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('nudge-theme');if(t==='light'||t==='dark')d.setAttribute('data-theme',t);}catch(e){}})();</script>
 <link rel="stylesheet" href="styles.css">
 
 <!-- Before going live: social crawlers need absolute URLs. Once the Netlify domain is known,
@@ -45,6 +46,7 @@
         <li><a href="#privacy">privacy</a></li>
         <li><a href="#install">install</a></li>
         <li><a class="nav-gh" href="https://github.com/ankitsingh2105/Nudge" rel="noopener">github<span aria-hidden="true"> ↗</span></a></li>
+        <li><button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme">◐ <span data-theme-label>light</span></button></li>
       </ul>
     </nav>
   </div>

@@ -183,3 +183,30 @@
     start();
   })();
 })();
+
+/* Theme toggle: follows the system until the visitor picks one, then remembers it. */
+(function () {
+  var btn = document.getElementById('theme-toggle');
+  if (!btn) return;
+  var root = document.documentElement;
+  var label = btn.querySelector('[data-theme-label]');
+  var mq = window.matchMedia('(prefers-color-scheme: light)');
+  function current() {
+    return root.getAttribute('data-theme') || (mq.matches ? 'light' : 'dark');
+  }
+  function paint() {
+    var next = current() === 'light' ? 'dark' : 'light';
+    label.textContent = next;
+    btn.setAttribute('aria-label', 'Switch to ' + next + ' theme');
+    var meta = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < meta.length; i++) meta[i].setAttribute('content', current() === 'light' ? '#f8f7f2' : '#08080b');
+  }
+  btn.addEventListener('click', function () {
+    var next = current() === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('nudge-theme', next); } catch (e) {}
+    paint();
+  });
+  if (mq.addEventListener) mq.addEventListener('change', paint);
+  paint();
+})();
