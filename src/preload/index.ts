@@ -67,7 +67,7 @@ const api = {
   },
   app: {
     openExternal: (url: string): Promise<void> => ipcRenderer.invoke('app:openExternal', url),
-    info: (): Promise<{ packaged: boolean; version: string; hotkey: string }> => ipcRenderer.invoke('app:info'),
+    info: (): Promise<{ packaged: boolean; version: string; hotkey: string; platform: string }> => ipcRenderer.invoke('app:info'),
   },
   tasks: {
     list: (): Promise<Task[]> => ipcRenderer.invoke('tasks:list'),

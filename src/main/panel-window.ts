@@ -7,7 +7,7 @@ import { DEMO } from './demo';
 import { app, BrowserWindow, screen } from 'electron';
 import { openExternally } from './external';
 import { join } from 'node:path';
-import { getBadgeBounds } from './widget-window';
+import { getBadgeBounds, getWidget } from './widget-window';
 import { log } from './log';
 
 let panel: BrowserWindow | null = null;
@@ -48,16 +48,42 @@ export function sendToPanel(channel: string, ...args: unknown[]): void {
   }
 }
 
-export function togglePanel(): void {
+/** When losing focus last hid the panel. */
+let hiddenByBlurAt = 0;
+const JUST_HID_MS = 300;
+
+/**
+ * Windows only: true right after the panel hid itself on losing focus. There a
+ * press on the tray icon (or the badge) moves focus away first, so the panel is
+ * already hidden by the time the click arrives — and the click, meant to close
+ * it, would open it again. macOS does not move focus on those clicks.
+ */
+export function panelJustHid(): boolean {
+  return process.platform === 'win32' && Date.now() - hiddenByBlurAt < JUST_HID_MS;
+}
+
+/** On Windows every always-on-top window shares one layer, so the badge is lifted back over the panel. */
+function keepWidgetAbove(): void {
+  if (process.platform !== 'win32') return;
+  const w = getWidget();
+  // Only when it is showing: moving a hidden window to the top would bring it back.
+  if (w !== null && w.isVisible()) w.moveTop();
+}
+
+/** `force` is for showPanel: a hotkey, an alarm or a second launch must always open it. */
+export function togglePanel(force = false): void {
   if (getPanel() !== null && panel !== null) {
     if (panel.isVisible()) {
       panel.hide();
     } else {
+      if (!force && panelJustHid()) return;
       positionNextToWidget();
       joinCurrentSpace();
+      if (process.platform === 'win32' && panel.isMinimized()) panel.restore();
       panel.show();
       markShown();
       panel.focus();
+      keepWidgetAbove();
     }
     return;
   }
@@ -70,7 +96,7 @@ export function showPanel(): void {
     panel.focus();
     return;
   }
-  togglePanel();
+  togglePanel(true);
 }
 
 /** The view the panel should open on once its renderer has loaded. */
@@ -78,6 +104,51 @@ let pendingView: string | null = null;
 
 /** Alarms (meeting or task ids) that have already opened the panel once. */
 const openedForAlarm = new Set<string>();
+
+/**
+ * Windows only. Windows will not hand focus to a window that opens by itself,
+ * so a panel an alarm put up never loses focus either and would stay on screen
+ * whatever you clicked. It is hidden 20 seconds after the pointer was last on
+ * it (or after it opened, if the pointer never came). A pointer resting on it
+ * keeps it up; a click gives it real focus, and from then on the usual
+ * hide-on-click-away takes over. The pointer merely being on it is not enough
+ * to stop watching: without focus there is no blur to hide it later.
+ */
+const ALARM_DISMISS_MS = 20_000;
+let alarmDismiss: NodeJS.Timeout | null = null;
+function armAlarmDismiss(): void {
+  if (process.platform !== 'win32' || DEMO) return;
+  if (alarmDismiss !== null) clearInterval(alarmDismiss);
+  const armedAt = Date.now();
+  let lastInsideAt = 0;
+  let seen = false;
+  const stop = (): void => {
+    if (alarmDismiss !== null) clearInterval(alarmDismiss);
+    alarmDismiss = null;
+  };
+  alarmDismiss = setInterval(() => {
+    const p = getPanel();
+    const late = Date.now() - armedAt > ALARM_DISMISS_MS;
+    if (p === null) return stop();
+    if (!p.isVisible()) {
+      // A panel made just now is still loading; one that was seen and is gone was closed by hand.
+      if (seen || late) stop();
+      return;
+    }
+    seen = true;
+    if (p.isFocused()) return stop();
+    const c = screen.getCursorScreenPoint();
+    const b = p.getBounds();
+    if (c.x >= b.x && c.x < b.x + b.width && c.y >= b.y && c.y < b.y + b.height) {
+      lastInsideAt = Date.now();
+      return;
+    }
+    if (Date.now() - Math.max(armedAt, lastInsideAt) > ALARM_DISMISS_MS) {
+      stop();
+      p.hide();
+    }
+  }, 500);
+}
 
 /**
  * Put the panel on screen for an alarm, on the tab that is ringing (Tasks for a
@@ -97,11 +168,13 @@ export function showPanelForAlarm(view: 'tasks' | 'calendar' = 'tasks', alarmKey
   if (existing === null) {
     pendingView = view;
     createPanelWindow();
+    armAlarmDismiss();
     return;
   }
   sendToPanel('panel:view', view);
   if (existing.isVisible()) return;
   showPanel();
+  armAlarmDismiss();
 }
 
 /** Open the panel on a given tab — what a click on the badge does right after an alert. */
@@ -162,6 +235,11 @@ export function createPanelWindow(inactive = false): BrowserWindow {
     show: false,
     skipTaskbar: true,
     alwaysOnTop: true,
+    // Windows: a tray popover must not sit in Alt+Tab, and must not be
+    // minimised from its title bar — it has no taskbar button to come back from.
+    ...(process.platform === 'win32'
+      ? { minimizable: false, maximizable: false, fullscreenable: false, type: 'toolbar' }
+      : {}),
     backgroundColor: '#141019', // dark, so there is no white flash before CSS paints
     webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: false },
   });
@@ -186,9 +264,26 @@ export function createPanelWindow(inactive = false): BrowserWindow {
     }
   });
   panel.on('blur', () => {
-    if (Date.now() - shownAt < BLUR_GRACE_MS) return;
+    if (Date.now() - shownAt < BLUR_GRACE_MS) {
+      // Windows: a double-click on the tray icon puts its second press inside
+      // the grace, and no further blur ever comes. So look again once the
+      // grace is over, and hide the panel if it is still up without focus.
+      if (process.platform === 'win32') {
+        setTimeout(() => {
+          const p = getPanel();
+          if (p && p.isVisible() && !p.isFocused() && !DEMO) {
+            hiddenByBlurAt = Date.now();
+            p.hide();
+          }
+        }, BLUR_GRACE_MS);
+      }
+      return;
+    }
     if (DEMO) return; // demo mode: stays up so it can be filmed
-    if (getPanel()?.isVisible()) log('panel', 'lost focus — hidden');
+    if (getPanel()?.isVisible()) {
+      log('panel', 'lost focus — hidden');
+      hiddenByBlurAt = Date.now();
+    }
     getPanel()?.hide();
   });
   panel.on('hide', () => onHidden?.());
@@ -219,6 +314,7 @@ export function createPanelWindow(inactive = false): BrowserWindow {
     panel.show();
     markShown();
     panel.focus();
+    keepWidgetAbove();
   };
   panel.webContents.once('did-finish-load', reveal);
   panel.once('ready-to-show', reveal);

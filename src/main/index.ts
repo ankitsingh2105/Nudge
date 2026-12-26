@@ -23,6 +23,7 @@ import {
 import {
   closePanel,
   getPanel,
+  panelJustHid,
   sendToPanel,
   showPanel,
   showPanelForAlarm,
@@ -95,16 +96,30 @@ import type {
 } from '../shared/types';
 
 /** Opens the panel from anywhere, even when the badge is hidden behind a window. */
-const HOTKEY = 'Alt+Command+P';
+// The Command key only exists on a Mac, so Windows gets its own combination
+// (not the Windows key: the shell keeps Win+Alt shortcuts for itself).
+const HOTKEY = process.platform === 'darwin' ? 'Alt+Command+P' : 'Ctrl+Alt+P';
+/** The same shortcut as it is written for the user. */
+const HOTKEY_LABEL = process.platform === 'darwin' ? '⌥⌘P' : 'Ctrl+Alt+P';
 
 // A single instance only: a second launch should focus the first, not run twice.
-if (!app.requestSingleInstanceLock()) {
+// The result is kept because quit() does not stop this file from running: on
+// Windows the losing process still reaches whenReady, and without the check
+// there it would put up a second badge and a ghost tray icon before it exits.
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
   app.quit();
 }
 
 // No Dock icon — Pulse lives in the menu bar. LSUIElement in the packaged
 // Info.plist does this for the built app; dock.hide covers the dev run.
 if (process.platform === 'darwin') app.dock?.hide();
+
+// Windows only shows a toast (with the right name and icon, and keeps it in the
+// notification centre) when this id matches the Start-menu shortcut the
+// installer made — which carries build.appId from package.json. Keep the two
+// identical. A dev run has no shortcut, so it uses the program's own path.
+if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'ai.digistay.pulse' : process.execPath);
 
 let tray: Tray | null = null;
 
@@ -139,8 +154,15 @@ const BLOB_EYES: Array<[number, number, number, number]> = [
   [57, 44, 9, 14],
 ];
 
+/** The bot's default green (COLORS.green.bot), as the Windows tray icon's colour. */
+const TRAY_RGB = [0x22, 0xc5, 0x5e] as const;
+
 function trayIcon(): Electron.NativeImage {
-  const size = 36; // 18pt @2x
+  // Windows does not tint template images: an alpha-only bitmap is drawn as a
+  // black shape, which cannot be seen on a dark taskbar. So there the blob is
+  // painted in its own colour, at the size the Windows tray slot really is.
+  const win = process.platform === 'win32';
+  const size = win ? 32 : 36; // 16px @2x on Windows, 18pt @2x on macOS
   const pixels = Buffer.alloc(size * size * 4);
   const inside = (u: number, v: number, rects: Array<[number, number, number, number]>): boolean =>
     rects.some(([x, y, w, h]) => u >= x && u < x + w && v >= y && v < y + h);
@@ -155,11 +177,19 @@ function trayIcon(): Electron.NativeImage {
           if (inside(u, v, BLOB_BODY) && !inside(u, v, BLOB_EYES)) hits += 1;
         }
       }
-      pixels[(y * size + x) * 4 + 3] = Math.round((hits / 16) * 255); // BGR stay 0 (black)
+      const alpha = Math.round((hits / 16) * 255);
+      const at = (y * size + x) * 4;
+      if (win) {
+        // The bitmap is BGRA with the colour already multiplied by the alpha.
+        pixels[at] = Math.round((TRAY_RGB[2] * alpha) / 255);
+        pixels[at + 1] = Math.round((TRAY_RGB[1] * alpha) / 255);
+        pixels[at + 2] = Math.round((TRAY_RGB[0] * alpha) / 255);
+      }
+      pixels[at + 3] = alpha; // on macOS BGR stay 0 (black)
     }
   }
   const image = nativeImage.createFromBitmap(pixels, { width: size, height: size, scaleFactor: 2 });
-  image.setTemplateImage(true);
+  if (!win) image.setTemplateImage(true);
   return image;
 }
 
@@ -175,7 +205,7 @@ function buildTray(): void {
       return;
     }
   }
-  tray.setToolTip('Nudge — ⌥⌘P to open');
+  tray.setToolTip(`Nudge — ${HOTKEY_LABEL} to open`);
   tray.on('click', () => togglePanel());
   refreshTrayMenu();
 }
@@ -202,7 +232,15 @@ function announce(kind: AlertKind, text: string = SAYS[kind], view: string = VIE
 }
 
 function setTrayCount(unread: number): void {
-  if (tray === null || process.platform !== 'darwin') return;
+  if (tray === null) return;
+  // Windows has no text beside a tray icon, so the count goes in the tooltip.
+  if (process.platform === 'win32') {
+    tray.setToolTip(
+      unread > 0 ? `Nudge — ${unread > 99 ? '99+' : unread} unread (${HOTKEY_LABEL})` : `Nudge — ${HOTKEY_LABEL} to open`,
+    );
+    return;
+  }
+  if (process.platform !== 'darwin') return;
   tray.setTitle(unread > 0 ? ` ${unread > 99 ? '99+' : unread}` : '');
 }
 
@@ -237,7 +275,11 @@ function refreshTrayMenu(): void {
 function applyLaunchAtLogin(enabled: boolean): void {
   if (!app.isPackaged) return;
   try {
-    app.setLoginItemSettings({ openAtLogin: enabled });
+    // Windows cannot say afterwards whether it was started at sign-in, so its
+    // login entry carries a marker the start-up code looks for.
+    app.setLoginItemSettings(
+      process.platform === 'win32' ? { openAtLogin: enabled, args: ['--hidden'] } : { openAtLogin: enabled },
+    );
   } catch (err) {
     log('app', `could not set launch-at-login: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -329,11 +371,15 @@ function registerIpc(): void {
     DEMO ? demoCalendar() : refreshCalendar(force === true, force === true),
   );
   ipcMain.handle('calendar:signInGoogleFromFile', () => connectGoogleFromFile());
-  ipcMain.handle('calendar:useMac', () => connectMacCalendar());
+  ipcMain.handle('calendar:useMac', () =>
+    process.platform === 'darwin' ? connectMacCalendar() : { ok: false, error: 'This option is only available on a Mac.' },
+  );
   ipcMain.handle('calendar:signInGoogle', (_e, clientId: string, clientSecret: string) =>
     connectGoogleCalendar(String(clientId ?? ''), String(clientSecret ?? '')),
   );
-  ipcMain.handle('calendar:openMacSettings', (_e, which: string) => openMacSettings(which === 'privacy' ? 'privacy' : 'accounts'));
+  ipcMain.handle('calendar:openMacSettings', (_e, which: string) => {
+    if (process.platform === 'darwin') openMacSettings(which === 'privacy' ? 'privacy' : 'accounts');
+  });
   ipcMain.handle('calendar:setUrl', (_e, url: string) => setCalendarUrl(String(url ?? '')));
   ipcMain.handle('calendar:disconnect', () => disconnectCalendar());
   ipcMain.handle('calendar:join', (_e, id: string) => joinMeeting(id));
@@ -342,12 +388,21 @@ function registerIpc(): void {
   ipcMain.handle('panel:toggle', () => togglePanel());
   ipcMain.handle('panel:close', () => closePanel());
   ipcMain.handle('app:openExternal', (_e, url: string) => openExternally(url));
-  ipcMain.handle('app:info', () => ({ packaged: app.isPackaged, version: app.getVersion(), hotkey: '⌥⌘P' }));
+  ipcMain.handle('app:info', () => ({
+    packaged: app.isPackaged,
+    version: app.getVersion(),
+    hotkey: HOTKEY_LABEL,
+    platform: process.platform,
+  }));
 
   ipcMain.on('widget:openPanel', () => {
     // A double-click is one request: the second click must not shut the
     // panel the first one just opened.
     const now = Date.now();
+    // Windows: pressing the badge can take focus from the panel, which hides
+    // it before this click arrives. That click meant "close" and the panel is
+    // already closed. Checked first, so it does not arm the double-click guard.
+    if (panelJustHid()) return;
     if (now - lastBadgeClickAt < DOUBLE_CLICK_MS) return;
     lastBadgeClickAt = now;
     const open = getPanel()?.isVisible() === true;
@@ -372,6 +427,8 @@ function registerIpc(): void {
 }
 
 app.whenReady().then(() => {
+  // The second copy of the app is on its way out: it must not start anything.
+  if (!gotLock) return;
   log('app', `start v${app.getVersion()} packaged=${app.isPackaged}`);
   registerIpc();
   const widget = createWidgetWindow();
@@ -442,11 +499,15 @@ app.whenReady().then(() => {
 
   // Launched by hand → show the panel, so starting Pulse visibly does something.
   // (Started silently at login → stay in the menu bar.)
-  let atLogin = false;
-  try {
-    atLogin = app.getLoginItemSettings().wasOpenedAtLogin === true;
-  } catch {
-    atLogin = false;
+  // macOS reports a login start itself; Windows is told by the marker that
+  // applyLaunchAtLogin puts on its login entry.
+  let atLogin = process.platform === 'win32' && process.argv.includes('--hidden');
+  if (process.platform === 'darwin') {
+    try {
+      atLogin = app.getLoginItemSettings().wasOpenedAtLogin === true;
+    } catch {
+      atLogin = false;
+    }
   }
   if (!atLogin) showPanel();
 });

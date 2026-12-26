@@ -18,6 +18,7 @@ import { TaskView } from './TaskView';
 import { TrendingView } from './TrendingView';
 import { CalendarView } from './CalendarView';
 import { ArtifactsView } from './ArtifactsView';
+import { useIsMac } from './platform';
 
 type View = 'slack' | 'clickup' | 'tasks' | 'github' | 'calendar' | 'artifacts';
 const NO_REAUTH: ReauthState = { inbox: false, slack: false };
@@ -38,6 +39,7 @@ export function App() {
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const isMac = useIsMac();
   // ⌘F opens search from any tab.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -204,7 +206,7 @@ export function App() {
             type="button"
             className={`pulse-gear ${showSearch ? 'is-on' : ''}`}
             aria-label="Search"
-            title="Search everything — ⌘F"
+            title={`Search everything — ${isMac ? '⌘F' : 'Ctrl+F'}`}
             onClick={() => {
               setShowSearch((v) => !v);
               setShowSettings(false);

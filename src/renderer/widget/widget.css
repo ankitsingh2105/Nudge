@@ -14,6 +14,18 @@ body {
   user-select: none;
 }
 
+/*
+ * Windows treats a drag region as the window's title bar: the page gets no
+ * mouse moves there (so the badge could not tell the pointer had left, and the
+ * invisible window kept swallowing clicks) and a right-click opens the system
+ * menu, whose Close removes the badge. Dragging is done by hand over IPC, so
+ * the region is simply switched off there. `is-win` is set in widget.ts.
+ */
+html.is-win,
+html.is-win body {
+  -webkit-app-region: no-drag;
+}
+
 .pulse-badge {
   --pulse-badge-size: 78px;
   position: fixed;

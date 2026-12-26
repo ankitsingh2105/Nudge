@@ -75,7 +75,10 @@ export function createWidgetWindow(): BrowserWindow {
     fullscreenable: false,
     skipTaskbar: true,
     hasShadow: false,
-    ...(process.platform === 'darwin' ? { focusable: false } : {}),
+    // Never takes focus. On Windows a focusable badge stole the keyboard from
+    // the app you were typing in, and took focus from the open panel, which
+    // then hid before the click that was meant to close it arrived.
+    ...(process.platform === 'darwin' || process.platform === 'win32' ? { focusable: false } : {}),
     // macOS swallows the first click on a window of an app that is not in
     // front — it only brings the app forward. Without this, a click on the
     // badge while you are working in another app did nothing, and only the
@@ -261,7 +264,13 @@ export function beginDrag(offsetX: number, offsetY: number): void {
       return;
     }
     const pointer = screen.getCursorScreenPoint();
-    window.setPosition(pointer.x - grab.x, pointer.y - grab.y);
+    if (process.platform === 'win32') {
+      // On a scaled Windows display, moving by position alone lets the window's
+      // size creep a pixel at a time, so the size is set again on every step.
+      window.setBounds({ x: pointer.x - grab.x, y: pointer.y - grab.y, width: windowSize, height: windowSize });
+    } else {
+      window.setPosition(pointer.x - grab.x, pointer.y - grab.y);
+    }
   }, 16);
 }
 

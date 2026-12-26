@@ -60,7 +60,7 @@ export interface PulseApi {
   };
   app: {
     openExternal: (url: string) => Promise<void>;
-    info: () => Promise<{ packaged: boolean; version: string; hotkey: string }>;
+    info: () => Promise<{ packaged: boolean; version: string; hotkey: string; platform: string }>;
   };
   tasks: {
     list: () => Promise<Task[]>;

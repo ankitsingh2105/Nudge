@@ -14,6 +14,9 @@ import { IDLE, pressDown, pressMove, pressUp } from '../../shared/press-core';
 import type { PressAction } from '../../shared/press-core';
 import { createBadge } from './badge';
 
+// Marks the page on Windows, where widget.css switches the drag region off.
+document.documentElement.classList.toggle('is-win', navigator.userAgent.includes('Windows'));
+
 const BADGE_SIZE = 78;
 const HIT_PAD = 8;
 

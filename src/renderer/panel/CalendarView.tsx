@@ -10,6 +10,7 @@
 import { useEffect, useState } from 'react';
 import type { CalendarState, CalEvent } from '../../shared/types';
 import { localDayKey, startOfLocalDay } from '../../shared/calendar-core';
+import { useIsMac } from './platform';
 
 const GOOGLE_SETTINGS_URL = 'https://calendar.google.com/calendar/u/0/r/settings';
 const DAY = 86_400_000;
@@ -217,6 +218,8 @@ function Connect({ onState, onCancel }: { onState: (s: CalendarState) => void; o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [others, setOthers] = useState(false);
+  // The "through this mac" route reads the Mac's own calendar, so it is shown on macOS only.
+  const isMac = useIsMac();
 
   async function save() {
     if (url.trim() === '' || busy) return;
@@ -238,12 +241,12 @@ function Connect({ onState, onCancel }: { onState: (s: CalendarState) => void; o
       <GoogleRoute onState={onState} />
 
       <button type="button" className="pulse-setup__toggle" onClick={() => setOthers((v) => !v)}>
-        {others ? '▾' : '▸'} two other ways (many companies switch these off)
+        {others ? '▾' : '▸'} {isMac ? 'two other ways' : 'one other way'} (many companies switch these off)
       </button>
-      {others && <MacRoute onState={onState} />}
+      {others && isMac && <MacRoute onState={onState} />}
       {others && (
       <div className="pulse-setup__step">
-        <div className="pulse-setup__step-title">c · with google's secret address</div>
+        <div className="pulse-setup__step-title">{isMac ? 'c' : 'b'} · with google's secret address</div>
         <p className="pulse-setup__hint">
           In Google Calendar: <strong>Settings</strong> → your name under <strong>Settings for my calendars</strong> →{' '}
           <strong>Integrate calendar</strong> → copy <strong>Secret address in iCal format</strong> (not the Public
@@ -276,8 +279,8 @@ function Connect({ onState, onCancel }: { onState: (s: CalendarState) => void; o
         </button>
       )}
       <p className="pulse-setup__hint pulse-setup__foot">
-        Pulse only reads the calendar and keeps it on this Mac. The sign-in (or a secret address) is stored encrypted
-        in your Keychain.
+        Pulse only reads the calendar and keeps it on this {isMac ? 'Mac' : 'PC'}. The sign-in (or a secret address) is stored encrypted{' '}
+        {isMac ? 'in your Keychain' : 'with your Windows account'}.
       </p>
     </div>
   );

@@ -19,6 +19,15 @@ function readerPath(): string {
 }
 
 export function readMacCalendar(fromMs: number, toMs: number, ask: boolean): Promise<MacCalendarRead> {
+  // The reader is a Mac program. Anywhere else, say so plainly instead of
+  // trying to run it and reporting a Mac error that a retry can never fix.
+  if (process.platform !== 'darwin') {
+    return Promise.reject(
+      new Error(
+        'reading the computer\u2019s own calendar only works on a Mac \u2014 press "change calendar" and use Google sign-in or the iCal address',
+      ),
+    );
+  }
   const args = ['events', String(fromMs), String(toMs), ...(ask ? ['--ask'] : [])];
   return new Promise((resolve, reject) => {
     execFile(

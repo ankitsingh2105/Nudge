@@ -3,6 +3,7 @@ import { AiSettings } from './AiSettings';
 import { useEffect, useState } from 'react';
 import type { AppSettings, CalendarState } from '../../shared/types';
 import { POLL_SECONDS_FLOOR } from '../../shared/config';
+import { useIsMac } from './platform';
 import { asColor, COLOR_NAMES, COLORS, type ColorName } from '../../shared/colors';
 
 function Swatches({ value, onPick }: { value: ColorName; onPick: (c: ColorName) => void }) {
@@ -48,6 +49,7 @@ export function Settings({
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [info, setInfo] = useState<{ packaged: boolean; version: string; hotkey: string } | null>(null);
   const [calendar, setCalendar] = useState<CalendarState | null>(null);
+  const isMac = useIsMac();
 
   useEffect(() => {
     void window.pulse.settings.get().then(setSettings);
@@ -78,7 +80,7 @@ export function Settings({
         </select>
       </label>
       <div className="pulse-set-row">
-        <span>macos notifications</span>
+        <span>{isMac ? 'macos notifications' : 'windows notifications'}</span>
         <Toggle on={settings.osNotification} onChange={(v) => update({ osNotification: v })} />
       </div>
       <div className="pulse-set-row">
@@ -172,7 +174,7 @@ export function Settings({
       </div>
       <div className="pulse-set-row">
         <span>open nudge from anywhere</span>
-        <span className="pulse-set-value">{info?.hotkey ?? '⌥⌘P'}</span>
+        <span className="pulse-set-value">{info?.hotkey ?? (isMac ? '⌥⌘P' : 'Ctrl+Alt+P')}</span>
       </div>
 
       <button type="button" className="pulse-set-connect" onClick={onManage}>

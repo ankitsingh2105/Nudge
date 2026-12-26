@@ -149,7 +149,7 @@ export function signInGoogle(
       waitMs,
     );
     abandon = () => finish(new Error('a newer sign-in was started'));
-    server.on('error', () => finish(new Error('could not start the sign-in on this Mac')));
+    server.on('error', () => finish(new Error(`could not start the sign-in on this ${process.platform === 'darwin' ? 'Mac' : 'computer'}`)));
     server.listen(0, '127.0.0.1', () => {
       redirectUri = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
       open(googleAuthUrl(endpoints.auth, { clientId, redirectUri, challenge, state }));

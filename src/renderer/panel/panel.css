@@ -71,6 +71,16 @@ body {
   padding: 10px 12px;
   border-bottom: 1px solid var(--line);
 }
+/*
+ * Windows treats a drag region as the window's own title bar: a right-click
+ * there opens the system menu (Move / Close) and a double-click asks to
+ * maximise. The panel is put back in its place every time it opens, so being
+ * able to drag it is not worth that; the region is switched off there.
+ * `data-platform` is set on <html> by platform.ts.
+ */
+html[data-platform='win32'] .pulse-titlebar {
+  -webkit-app-region: no-drag;
+}
 .pulse-tabs {
   -webkit-app-region: no-drag;
   display: flex;
@@ -282,6 +292,14 @@ body {
   color: var(--fg);
   font: 12.5px/1.5 var(--mono);
   outline: none;
+}
+/* Windows draws a wide light-grey scrollbar in the reply box once it overflows; macOS keeps its thin overlay bar. */
+html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar {
+  width: 8px;
+}
+html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 8px;
 }
 .pulse-reply__row {
   display: flex;

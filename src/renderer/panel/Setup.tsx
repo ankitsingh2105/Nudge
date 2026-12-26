@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import type { AppStatus, SourceStatus } from '../../shared/types';
+import { useIsMac } from './platform';
 
 /** The Slack app Pulse needs: user-token scopes only, nothing posted as a bot. */
 const SLACK_MANIFEST = {
@@ -51,6 +52,7 @@ export function Setup({
   onCalendar?: () => void;
   mode?: 'full' | 'inbox';
 }) {
+  const isMac = useIsMac();
   const [slackToken, setSlackToken] = useState('');
   const [clickupToken, setClickupToken] = useState('');
   const [inboxOpen, setInboxOpen] = useState(mode === 'inbox');
@@ -214,7 +216,7 @@ export function Setup({
           {verified ? 'close' : 'cancel'}
         </button>
       )}
-      <p className="pulse-setup__hint pulse-setup__foot">Tokens are stored encrypted in your Mac Keychain; nothing leaves this machine.</p>
+      <p className="pulse-setup__hint pulse-setup__foot">Tokens are stored encrypted {isMac ? 'in your Mac Keychain' : 'with your Windows account (DPAPI)'}; nothing leaves this machine.</p>
     </div>
   );
 }

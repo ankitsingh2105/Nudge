@@ -1,0 +1,40 @@
+# Builds the Windows installer. Runs only when started by hand
+# (Actions tab -> "Windows build" -> Run workflow); nothing triggers it on push.
+name: Windows build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  pack-win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Smart search loads onnxruntime, which needs the Visual C++ runtime DLLs.
+      # A clean Windows PC may not have them, so they are shipped beside the
+      # onnxruntime files (package.json build.win.extraResources reads this
+      # folder). They are taken from this runner because it always has a
+      # current x64 set.
+      - name: Collect the Visual C++ runtime DLLs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/win-vcruntime | Out-Null
+          foreach ($dll in 'msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item (Join-Path $env:SystemRoot "System32\$dll") build/win-vcruntime/
+          }
+
+      - run: npm run pack:win
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nudge-windows-installer
+          path: dist/*.exe
+          if-no-files-found: error

@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "pack:mac": "npm run build && electron-builder --mac --arm64 --x64 -c.mac.identity=null --publish never",
+    "pack:win": "npm run build && electron-builder --win --x64 --publish never -c.npmRebuild=false",
     "build:native": "mkdir -p build/native && swiftc -O -swift-version 5 -target arm64-apple-macos14.0 native/pulse-calendar.swift -o build/native/pc-arm64 && swiftc -O -swift-version 5 -target x86_64-apple-macos14.0 native/pulse-calendar.swift -o build/native/pc-x64 && lipo -create build/native/pc-arm64 build/native/pc-x64 -output build/native/pulse-calendar && rm build/native/pc-arm64 build/native/pc-x64"
   },
   "devDependencies": {
@@ -43,7 +44,6 @@
     "files": [
       "out/**/*",
       "!node_modules/onnxruntime-node/bin/napi-v3/linux/**",
-      "!node_modules/onnxruntime-node/bin/napi-v3/win32/**",
       "!node_modules/onnxruntime-web/**",
       "!node_modules/sharp/**",
       "!node_modules/@img/**"
@@ -72,17 +72,49 @@
           ]
         }
       ],
-      "gatekeeperAssess": false
+      "gatekeeperAssess": false,
+      "files": [
+        "!node_modules/onnxruntime-node/bin/napi-v3/win32/**"
+      ],
+      "extraResources": [
+        {
+          "from": "build/native/pulse-calendar",
+          "to": "pulse-calendar"
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "files": [
+        "!node_modules/onnxruntime-node/bin/napi-v3/darwin/**",
+        "!node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**"
+      ],
+      "extraResources": [
+        {
+          "from": "build/win-vcruntime",
+          "to": "app.asar.unpacked/node_modules/onnxruntime-node/bin/napi-v3/win32/x64"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "shortcutName": "Nudge",
+      "artifactName": "Nudge-Setup-${version}-${arch}.${ext}"
     },
     "artifactName": "Nudge-${version}-${arch}.${ext}",
     "dmg": {
       "title": "Nudge ${version}"
     },
     "extraResources": [
-      {
-        "from": "build/native/pulse-calendar",
-        "to": "pulse-calendar"
-      },
       {
         "from": "models",
         "to": "models"

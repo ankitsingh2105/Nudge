@@ -94,6 +94,36 @@ ditto dist/mac-arm64/Nudge.app /Applications/Nudge.app
 open /Applications/Nudge.app
 ```
 
+## Windows
+
+Status: the Windows build is set up but has **not been tried on a real Windows
+machine yet**. Expect rough edges, and treat the first run as a test.
+
+To build the installer (Windows 10 or 11, 64-bit, Node 20 or later), either:
+
+- on a Windows PC run `npm install`, then `npm run pack:win`; or
+- on GitHub open Actions → **Windows build** → **Run workflow**, and download
+  the installer from the finished run.
+
+The build on your own PC must be run from a terminal opened with "Run as
+administrator", or with Windows Developer Mode switched on (Settings → System →
+For developers). Without one of those the build stops with "Cannot create
+symbolic link", because a tool it downloads to set the app icon contains
+symbolic links, which Windows only lets administrators create. The GitHub route
+needs neither.
+
+The installer is `dist/Nudge-Setup-<version>-x64.exe`. It is not signed, so
+Windows SmartScreen will warn about an unknown publisher on first run.
+
+What is different from the Mac:
+
+- There is no "through this Mac" calendar route. Connect the calendar with
+  Google sign-in or the iCal link instead.
+- The hotkey that opens Nudge is Ctrl+Alt+P.
+- Smart search needs the Microsoft Visual C++ 2015-2022 runtime (x64). The
+  GitHub build ships it inside the app. A build made on your own PC does not,
+  so if smart search fails there, install that runtime from Microsoft.
+
 ## Getting updates
 
 Nudge does not update itself. To get the latest version, pull the code and run
