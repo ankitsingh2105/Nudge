@@ -12,9 +12,9 @@ rings and says so — one click takes you straight there.
 |---|---|---|
 | <img src="docs/slack.png" width="260"> | <img src="docs/clickup.png" width="260"> | <img src="docs/tasks.png" width="260"> |
 
-| Trending | Settings |
-|---|---|
-| <img src="docs/trending.png" width="260"> | <img src="docs/settings.png" width="260"> |
+| Calendar | Trending | Settings |
+|---|---|---|
+| <img src="docs/calendar.png" width="260"> | <img src="docs/trending.png" width="260"> | <img src="docs/settings.png" width="260"> |
 
 <sub>Screenshots use made-up demo data (`--demo`). Demo narration voice: ElevenLabs.</sub>
 

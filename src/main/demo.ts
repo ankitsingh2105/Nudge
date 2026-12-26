@@ -51,3 +51,36 @@ export function demoStatus(now = Date.now()): import('../shared/types').AppStatu
     clickupMentions: ok('connected · workspace: Acme', 2),
   };
 }
+
+/** A made-up week of meetings, the first one about to start and ringing. */
+export function demoCalendar(now = Date.now()): import('../shared/types').CalendarState {
+  const day = new Date(now);
+  day.setHours(0, 0, 0, 0);
+  const at = (d: number, h: number, m = 0) => day.getTime() + d * 86_400_000 + (h * 60 + m) * 60_000;
+  const soon = Math.ceil((now + 6 * 60_000) / 60_000) * 60_000;
+  const ev = (id: string, title: string, start: number, mins: number) => ({
+    id: `demo-${id}`,
+    title,
+    startMs: start,
+    endMs: start + mins * 60_000,
+    allDay: false,
+    joinUrl: 'https://meet.google.com',
+    openUrl: null,
+    location: '',
+  });
+  return {
+    connected: true,
+    source: 'google',
+    name: 'you@acme.com',
+    events: [
+      ev('1', 'Design review', soon, 30),
+      ev('2', 'Product sync', at(1, 11), 45),
+      ev('3', 'Team catch-up', at(2, 10), 60),
+      ev('4', 'Daily stand-up', at(2, 11, 30), 15),
+      ev('5', '1:1 with Maya', at(3, 15), 30),
+    ],
+    ringing: ['demo-1'],
+    error: null,
+    fetchedAt: now,
+  };
+}

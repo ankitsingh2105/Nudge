@@ -6,7 +6,7 @@
  * at a glance: launching it opens the panel, the tray shows an icon with the
  * unread count, and ⌥⌘P opens the panel from anywhere.
  */
-import { DEMO, demoFeed, demoStatus } from './demo';
+import { DEMO, demoCalendar, demoFeed, demoStatus } from './demo';
 import { app, globalShortcut, ipcMain, Menu, nativeImage, shell, Tray } from 'electron';
 import {
   beginDrag,
@@ -310,8 +310,10 @@ function registerIpc(): void {
   ipcMain.handle('artifacts:edit', (_e, id: string, title: string, link: string) => editArtifactLink(id, title, link));
   ipcMain.handle('artifacts:delete', (_e, id: string) => deleteArtifactLink(id));
 
-  ipcMain.handle('calendar:get', () => getCalendar());
-  ipcMain.handle('calendar:refresh', (_e, force: boolean) => refreshCalendar(force === true, force === true));
+  ipcMain.handle('calendar:get', () => (DEMO ? demoCalendar() : getCalendar()));
+  ipcMain.handle('calendar:refresh', (_e, force: boolean) =>
+    DEMO ? demoCalendar() : refreshCalendar(force === true, force === true),
+  );
   ipcMain.handle('calendar:signInGoogleFromFile', () => connectGoogleFromFile());
   ipcMain.handle('calendar:useMac', () => connectMacCalendar());
   ipcMain.handle('calendar:signInGoogle', (_e, clientId: string, clientSecret: string) =>
@@ -400,7 +402,7 @@ app.whenReady().then(() => {
 
   // A meeting about to start is an alarm too: the panel comes up on the
   // Calendar tab with the join button, and the widget rings.
-  onCalendar((state) => sendToPanel('calendar:state', state));
+  onCalendar((state) => sendToPanel('calendar:state', DEMO ? demoCalendar() : state));
   onMeetingDue((due) => {
     showPanelForAlarm('calendar', due.map((ev) => `meet:${ev.id}:${ev.startMs}`));
     announce('meeting');
