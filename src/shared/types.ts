@@ -217,6 +217,12 @@ export interface AppSettings {
   botColor: import('./colors').ColorName;
   /** Slack channels you turned off: nothing from them is shown or rings. */
   mutedSlackChannels: { id: string; name: string }[];
+  /** Ring when the scheduled AI-news briefing is ready. */
+  newsAlarm: boolean;
+  /** When the AI-news briefing is built each day, as local `HH:MM` (at most six). */
+  newsTimes: string[];
+  /** Which sources the briefing reads; a source turned off is never contacted. */
+  newsSources: Record<NewsSource, boolean>;
 }
 
 /** A redacted credential status for the renderer. */
@@ -294,5 +300,63 @@ export interface TrendingState {
   /** Why the last fetch failed, or null if it worked (or none has run). */
   error: string | null;
   /** When a fetch was last attempted (Unix ms), or null if never. */
+  checkedAt: number | null;
+}
+
+/** The free, keyless places the AI-news briefing is collected from. */
+export type NewsSource = 'hackernews' | 'reddit' | 'github' | 'googlenews' | 'rss';
+
+export const NEWS_SOURCES: NewsSource[] = ['hackernews', 'reddit', 'github', 'googlenews', 'rss'];
+
+/** One place a story was seen: which source, the chip text, and how much attention it got there. */
+export interface NewsMention {
+  source: NewsSource;
+  /** The chip's name: `hn`, `r/LocalLLaMA`, `github`, `google news`, or the feed's name. */
+  label: string;
+  /** Points, upvotes or stars; null where the source has no such number (feeds, Reddit's RSS). */
+  engagement: number | null;
+  comments: number | null;
+  /** The comment thread (HN item, Reddit thread), when it is not the story's own link. */
+  discussionUrl: string | null;
+}
+
+/** One story in a briefing, after duplicates from different sources were merged. */
+export interface NewsItem {
+  /** Stable for the same link, so the AI's picks can be matched back. */
+  id: string;
+  title: string;
+  /** The best link: the original article in preference to an aggregator's page. */
+  url: string;
+  /** Plain text only — feed HTML is never rendered. */
+  snippet: string;
+  publishedAt: number | null;
+  mentions: NewsMention[];
+  /** Popularity score, or the AI's 0–10 when it ranked the briefing. */
+  score: number;
+  /** The AI's one-line "why it matters", or null. */
+  summary: string | null;
+}
+
+/** One day's AI-news briefing. A later build of the same day replaces it. */
+export interface NewsBriefing {
+  /** `YYYY-MM-DD`, local. */
+  day: string;
+  builtAt: number;
+  items: NewsItem[];
+  ranking: 'ai' | 'popularity';
+  /** Who ranked it when `ranking` is `ai` (e.g. `Gemini`), else null. */
+  rankedBy: string | null;
+  /** Why the AI did not rank it (shown as a status line), or null. */
+  aiNote: string | null;
+  sourceErrors: { source: NewsSource; error: string }[];
+}
+
+/** What the news tab shows: saved briefings, newest first, plus the state of the current build. */
+export interface NewsState {
+  briefings: NewsBriefing[];
+  building: boolean;
+  /** Why the last build produced nothing, or null. */
+  error: string | null;
+  /** When a build was last attempted (Unix ms), or null. */
   checkedAt: number | null;
 }

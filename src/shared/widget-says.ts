@@ -8,8 +8,8 @@
 import { localDayKey, startOfLocalDay } from './calendar-core';
 import type { NotifSource } from './types';
 
-export type AlertKind = 'meeting' | 'task' | 'slack' | 'clickup' | 'trending';
-export const ALERT_KINDS: AlertKind[] = ['meeting', 'task', 'slack', 'clickup', 'trending'];
+export type AlertKind = 'meeting' | 'task' | 'slack' | 'clickup' | 'trending' | 'news';
+export const ALERT_KINDS: AlertKind[] = ['meeting', 'task', 'slack', 'clickup', 'trending', 'news'];
 
 export const SAYS: Record<AlertKind, string> = {
   meeting: 'hi! you have a meet to join',
@@ -17,6 +17,7 @@ export const SAYS: Record<AlertKind, string> = {
   slack: 'hi! you have a new Slack notification',
   clickup: 'hi! you have a new ClickUp notification',
   trending: 'hi! time to check trending repos',
+  news: 'hi! your AI news is ready',
 };
 
 /** The panel tab that goes with each kind of alert. */
@@ -26,6 +27,7 @@ export const VIEW_FOR: Record<AlertKind, string> = {
   slack: 'slack',
   clickup: 'clickup',
   trending: 'github',
+  news: 'news',
 };
 
 /** The line for a poll that brought new feed items, or null if it brought none. */

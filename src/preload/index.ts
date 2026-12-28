@@ -19,6 +19,7 @@ import type {
   CredentialsInput,
   CredsSaveResult,
   CredsStatus,
+  NewsState,
   Notification,
   ReauthState,
   ReplyResult,
@@ -126,6 +127,17 @@ const api = {
       const handler = (_e: unknown, source: TrendingSource, state: TrendingState) => fn(source, state);
       ipcRenderer.on('trending:state', handler);
       return () => ipcRenderer.removeListener('trending:state', handler);
+    },
+  },
+  news: {
+    get: (): Promise<NewsState> => ipcRenderer.invoke('news:get'),
+    /** Build if today's briefing is missing; `force` builds regardless. */
+    refresh: (force = false): Promise<NewsState> => ipcRenderer.invoke('news:refresh', force),
+    /** Returns a function that stops listening. */
+    onChange: (fn: (state: NewsState) => void): (() => void) => {
+      const handler = (_e: unknown, state: NewsState) => fn(state);
+      ipcRenderer.on('news:state', handler);
+      return () => ipcRenderer.removeListener('news:state', handler);
     },
   },
   artifacts: {

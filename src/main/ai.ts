@@ -78,14 +78,30 @@ const MAX_OUTPUT_UNLIMITED_THINKING = 12_000; // when a model would not accept t
 const TIMEOUT_MS = 45_000;
 const CUT_SHORT = ' … (answer cut short)';
 
-async function askAnthropic(key: string, model: string, user: string): Promise<string> {
+/** What one call asks for: the instructions, and how much room the answer (thinking included) gets. */
+interface Ask {
+  system: string;
+  user: string;
+  maxOutput: number;
+  /** Output room when the model would not accept the low-effort setting and thinks without a cap. */
+  maxOutputUnlimited: number;
+}
+
+/** The model stopped without an answer for a reason the caller words for its own screen. */
+class NoAnswer extends Error {
+  constructor(readonly why: 'refusal' | 'no-room') {
+    super(why === 'refusal' ? 'the model declined to answer' : 'the model ran out of room before answering');
+  }
+}
+
+async function askAnthropic(key: string, model: string, ask: Ask): Promise<string> {
   const client = new Anthropic({ apiKey: key, timeout: TIMEOUT_MS, maxRetries: 1 });
-  const base = { model, system: ANSWER_SYSTEM, messages: [{ role: 'user' as const, content: user }] };
+  const base = { model, system: ask.system, messages: [{ role: 'user' as const, content: ask.user }] };
   let response;
   try {
     response = await client.beta.messages.create({
       ...base,
-      max_tokens: MAX_OUTPUT,
+      max_tokens: ask.maxOutput,
       output_config: { effort: 'low' },
       // If the model declines, the API re-runs the request on a fallback model in the same call.
       betas: ['server-side-fallback-2026-07-01'],
@@ -94,9 +110,9 @@ async function askAnthropic(key: string, model: string, user: string): Promise<s
   } catch (err) {
     // An older Claude model typed into settings may not accept effort or fallbacks: ask plainly.
     if (!(err instanceof Anthropic.BadRequestError)) throw err;
-    response = await client.messages.create({ ...base, max_tokens: MAX_OUTPUT_UNLIMITED_THINKING });
+    response = await client.messages.create({ ...base, max_tokens: ask.maxOutputUnlimited });
   }
-  if (response.stop_reason === 'refusal') throw new Error('the model declined to answer this search');
+  if (response.stop_reason === 'refusal') throw new NoAnswer('refusal');
   // After a fallback, only the text that follows the last switch is the answer.
   let text = '';
   for (const block of response.content) {
@@ -104,7 +120,7 @@ async function askAnthropic(key: string, model: string, user: string): Promise<s
     else if (block.type === 'text') text += block.text;
   }
   if (response.stop_reason === 'max_tokens') {
-    if (text.trim() === '') throw new Error('the model ran out of room before answering — try a shorter question');
+    if (text.trim() === '') throw new NoAnswer('no-room');
     text += CUT_SHORT;
   }
   return text;
@@ -156,29 +172,29 @@ interface GeminiResponse {
  * Gemini's larger models are often overloaded (HTTP 503) or hang until the
  * timeout. When that happens, ask the light default model instead of failing.
  */
-async function askGemini(key: string, model: string, user: string): Promise<string> {
+async function askGemini(key: string, model: string, ask: Ask): Promise<string> {
   const light = defaultModel('gemini');
   try {
-    return await askGeminiModel(key, model, user, model === light ? TIMEOUT_MS : 15_000);
+    return await askGeminiModel(key, model, ask, model === light ? TIMEOUT_MS : 15_000);
   } catch (err) {
     const busy = (err instanceof HttpError && (err.status === 503 || err.status === 500)) || (err instanceof Error && err.name === 'TimeoutError');
     if (!busy || model === light) throw err;
     log('ai', `gemini ${model} is busy — answering with ${light}`);
-    return askGeminiModel(key, light, user, TIMEOUT_MS);
+    return askGeminiModel(key, light, ask, TIMEOUT_MS);
   }
 }
 
-async function askGeminiModel(key: string, model: string, user: string, timeoutMs: number): Promise<string> {
+async function askGeminiModel(key: string, model: string, ask: Ask, timeoutMs: number): Promise<string> {
   const data = (await withLowEffort((lowEffort) =>
     postJson(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
       { 'x-goog-api-key': key },
       {
-        systemInstruction: { parts: [{ text: ANSWER_SYSTEM }] },
-        contents: [{ role: 'user', parts: [{ text: user }] }],
+        systemInstruction: { parts: [{ text: ask.system }] },
+        contents: [{ role: 'user', parts: [{ text: ask.user }] }],
         generationConfig: lowEffort
-          ? { maxOutputTokens: MAX_OUTPUT, thinkingConfig: { thinkingLevel: 'LOW' } }
-          : { maxOutputTokens: MAX_OUTPUT_UNLIMITED_THINKING },
+          ? { maxOutputTokens: ask.maxOutput, thinkingConfig: { thinkingLevel: 'LOW' } }
+          : { maxOutputTokens: ask.maxOutputUnlimited },
       },
       timeoutMs,
     ),
@@ -199,16 +215,16 @@ interface OpenAiResponse {
   output?: { type?: string; content?: { type?: string; text?: string }[] }[];
 }
 
-async function askOpenAi(key: string, model: string, user: string): Promise<string> {
+async function askOpenAi(key: string, model: string, ask: Ask): Promise<string> {
   const data = (await withLowEffort((lowEffort) =>
     postJson(
       'https://api.openai.com/v1/responses',
       { authorization: `Bearer ${key}` },
       {
         model,
-        instructions: ANSWER_SYSTEM,
-        input: user,
-        max_output_tokens: lowEffort ? MAX_OUTPUT : MAX_OUTPUT_UNLIMITED_THINKING,
+        instructions: ask.system,
+        input: ask.user,
+        max_output_tokens: lowEffort ? ask.maxOutput : ask.maxOutputUnlimited,
         store: false, // do not keep the chat text on OpenAI's side
         ...(lowEffort ? { reasoning: { effort: 'low' } } : {}),
       },
@@ -231,19 +247,35 @@ function scrub(message: string, key: string): string {
   return message.split(key).join('[key]').slice(0, 300);
 }
 
-export async function answerFromHits(query: string, hits: SearchHit[], newestFirst = false): Promise<AnswerResult> {
+export type CompleteResult = { ok: true; text: string } | { ok: false; error: string; why?: 'refusal' | 'no-room' };
+
+/**
+ * One request to the provider and model saved in settings, with the shared
+ * safeguards: low-effort first, Gemini's busy fallback, refusals reported, and
+ * the key scrubbed from every error that is logged or returned. `what` names
+ * the job in the log ("answer", "news ranking").
+ */
+export async function completeText(
+  system: string,
+  user: string,
+  opts: { maxOutput?: number; maxOutputUnlimited?: number; what?: string } = {},
+): Promise<CompleteResult> {
   const { provider, model } = aiStatus();
   const key = loadKey();
   if (key === '') return { ok: false, error: 'no API key saved' };
-  // Nothing matched: say so without sending anything anywhere.
-  if (hits.length === 0) return { ok: true, text: 'No messages matched this search.' };
-  const user = buildAnswerPrompt(query, hits, newestFirst);
+  const ask: Ask = {
+    system,
+    user,
+    maxOutput: opts.maxOutput ?? MAX_OUTPUT,
+    maxOutputUnlimited: opts.maxOutputUnlimited ?? MAX_OUTPUT_UNLIMITED_THINKING,
+  };
   try {
-    const ask = provider === 'gemini' ? askGemini : provider === 'openai' ? askOpenAi : askAnthropic;
-    const text = (await ask(key, model, user)).trim();
+    const call = provider === 'gemini' ? askGemini : provider === 'openai' ? askOpenAi : askAnthropic;
+    const text = (await call(key, model, ask)).trim();
     if (text === '') return { ok: false, error: 'the model returned an empty answer' };
     return { ok: true, text };
   } catch (err) {
+    if (err instanceof NoAnswer) return { ok: false, error: err.message, why: err.why };
     const raw = scrub(err instanceof Error ? err.message : String(err), key);
     const status = (err as { status?: number }).status;
     const error =
@@ -256,7 +288,19 @@ export async function answerFromHits(query: string, hits: SearchHit[], newestFir
             : /aborted due to timeout/i.test(raw)
               ? `${provider} took too long to answer — try again, or pick a lighter model in settings`
               : raw;
-    log('ai', `${provider} answer failed: ${error === raw ? raw : `${error} (HTTP ${status ?? '?'})`}`);
+    log('ai', `${provider} ${opts.what ?? 'request'} failed: ${error === raw ? raw : `${error} (HTTP ${status ?? '?'})`}`);
     return { ok: false, error };
   }
+}
+
+export async function answerFromHits(query: string, hits: SearchHit[], newestFirst = false): Promise<AnswerResult> {
+  if (loadKey() === '') return { ok: false, error: 'no API key saved' };
+  // Nothing matched: say so without sending anything anywhere.
+  if (hits.length === 0) return { ok: true, text: 'No messages matched this search.' };
+  const result = await completeText(ANSWER_SYSTEM, buildAnswerPrompt(query, hits, newestFirst), { what: 'answer' });
+  if (result.ok) return result;
+  // The same wording search always showed for these two.
+  if (result.why === 'refusal') return { ok: false, error: 'the model declined to answer this search' };
+  if (result.why === 'no-room') return { ok: false, error: 'the model ran out of room before answering — try a shorter question' };
+  return { ok: false, error: result.error };
 }

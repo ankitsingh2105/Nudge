@@ -120,3 +120,42 @@ export function demoHistoryStatus(now = Date.now()): import('../shared/history-c
 
 export const DEMO_ANSWER =
   'Maya said she wants to move the 1:1s to Thursday mornings from next week, and earlier asked to do one after the design review.';
+
+/** A made-up AI-news briefing: invented headlines and example.com links, so the news tab can be shown without any network. */
+export function demoNews(now = Date.now()): import('../shared/types').NewsBriefing {
+  const HOUR = 3_600_000;
+  const d = new Date(now);
+  const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  type Mention = import('../shared/types').NewsMention;
+  const hn = (points: number): Mention => ({ source: 'hackernews', label: 'hn', engagement: points, comments: Math.round(points / 3), discussionUrl: 'https://news.ycombinator.com' });
+  const reddit = (sub: string, score: number): Mention => ({ source: 'reddit', label: `r/${sub}`, engagement: score, comments: Math.round(score / 8), discussionUrl: 'https://www.reddit.com' });
+  const gh = (stars: number): Mention => ({ source: 'github', label: 'github', engagement: stars, comments: null, discussionUrl: null });
+  const feed = (label: string): Mention => ({ source: 'rss', label, engagement: null, comments: null, discussionUrl: null });
+  const google: Mention = { source: 'googlenews', label: 'google news', engagement: null, comments: null, discussionUrl: null };
+  const story = (n: number, title: string, summary: string, ago: number, mentions: Mention[]) => ({
+    id: `demo${n}`,
+    title,
+    url: `https://example.com/ai-news/${n}`,
+    snippet: '',
+    publishedAt: now - ago * HOUR,
+    mentions,
+    score: 10 - n * 0.5,
+    summary,
+  });
+  return {
+    day,
+    builtAt: now - 20 * 60_000,
+    ranking: 'ai',
+    rankedBy: 'Claude',
+    aiNote: null,
+    sourceErrors: [],
+    items: [
+      story(1, 'An AI lab opens the weights of its new mid-size reasoning model', 'A capable open model engineers can run and fine-tune on a single workstation.', 5, [hn(412), reddit('LocalLLaMA', 1200), google]),
+      story(2, 'A coding agent learns to run the test suite before it opens a pull request', 'Fewer broken pull requests from agents, because each change is checked before review.', 9, [hn(288), feed('Example Tech Blog')]),
+      story(3, 'Researchers halve inference cost with a new caching trick for long prompts', 'Long-context requests could get much cheaper without changing the model.', 14, [reddit('MachineLearning', 640), feed('Example Research')]),
+      story(4, 'example/tiny-agent: a 300-line agent framework', 'A small, readable agent framework that is easy to learn from and extend.', 30, [gh(2300)]),
+      story(5, 'Major AI providers agree on a shared format for tool calls', 'One tool definition could work across providers, so less glue code.', 18, [google, feed('Example News')]),
+      story(6, 'A new benchmark tests whether chatbots admit what they do not know', 'Measures honesty, not just accuracy — useful when picking a model for support work.', 22, [hn(150), reddit('singularity', 900)]),
+    ],
+  };
+}

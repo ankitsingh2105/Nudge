@@ -12,6 +12,7 @@ import type {
   CredentialsInput,
   CredsSaveResult,
   CredsStatus,
+  NewsState,
   Notification,
   ReauthState,
   ReplyResult,
@@ -98,6 +99,11 @@ export interface PulseApi {
     get: (source: TrendingSource) => Promise<TrendingState>;
     refresh: (source: TrendingSource, force?: boolean) => Promise<TrendingState>;
     onChange: (fn: (source: TrendingSource, state: TrendingState) => void) => () => void;
+  };
+  news: {
+    get: () => Promise<NewsState>;
+    refresh: (force?: boolean) => Promise<NewsState>;
+    onChange: (fn: (state: NewsState) => void) => () => void;
   };
   artifacts: {
     list: () => Promise<Artifact[]>;

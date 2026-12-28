@@ -10,7 +10,7 @@ describe('what the widget says', () => {
     expect(SAYS.meeting).toBe('hi! you have a meet to join');
     expect(SAYS.clickup).toBe('hi! you have a new ClickUp notification');
     expect(SAYS.slack).toBe('hi! you have a new Slack notification');
-    expect(VIEW_FOR).toEqual({ meeting: 'calendar', task: 'tasks', slack: 'slack', clickup: 'clickup', trending: 'github' });
+    expect(VIEW_FOR).toEqual({ meeting: 'calendar', task: 'tasks', slack: 'slack', clickup: 'clickup', trending: 'github', news: 'news' });
   });
 
   test('new feed items are named by where they came from', () => {

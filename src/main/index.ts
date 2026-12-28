@@ -81,6 +81,7 @@ import {
 import { elapsed, formatClock } from '../shared/stopwatch-core';
 import { remaining } from '../shared/countdown-core';
 import { getTrending, onTrending, refreshTrending, startTrendingLoop } from './trending';
+import { getNews, onNews, onNewsReady, refreshNews, startNewsLoop } from './news';
 import {
   disconnectCalendar,
   dismissMeeting,
@@ -443,6 +444,10 @@ function registerIpc(): void {
   // Opening the tab refreshes only when today's list is due; the button forces it.
   ipcMain.handle('trending:refresh', (_e, source: TrendingSource, force: boolean) => refreshTrending(source, force === true));
 
+  ipcMain.handle('news:get', () => getNews());
+  // Opening the tab builds only when today's briefing is missing; the button forces it.
+  ipcMain.handle('news:refresh', (_e, force: boolean) => refreshNews(force === true));
+
   ipcMain.handle('artifacts:list', () => listArtifacts());
   ipcMain.handle('artifacts:add', (_e, title: string, link: string) => addArtifactLink(title, link));
   ipcMain.handle('artifacts:edit', (_e, id: string, title: string, link: string) => editArtifactLink(id, title, link));
@@ -609,6 +614,13 @@ app.whenReady().then(() => {
     announce('trending');
   });
   startReminderLoop();
+
+  // The AI-news briefing: built once a day and at each time set in settings.
+  // A scheduled build that finished rings like the trending reminder — the
+  // panel stays shut, and a click on the widget opens the news tab.
+  onNews((state) => sendToPanel('news:state', state));
+  onNewsReady(() => announce('news'));
+  startNewsLoop();
   applyLaunchAtLogin(getSettings().launchAtLogin);
 
   // Launched by hand → show the panel, so starting Pulse visibly does something.

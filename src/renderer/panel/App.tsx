@@ -1,5 +1,5 @@
 /**
- * Panel root. Seven tabs — Slack, ClickUp, Tasks, Timer, Calendar, Trending, Artifacts — plus a settings screen.
+ * Panel root. Eight tabs — Slack, ClickUp, Tasks, Timer, Calendar, Trending, AI news, Artifacts — plus a settings screen.
  * The Slack and ClickUp tabs show that source's notifications (and the setup /
  * re-auth flow when creds are missing or stale). Tasks is the local task/timer
  * view and works with no credentials at all, as does Timer (a stopwatch and a
@@ -18,15 +18,16 @@ import { Settings } from './Settings';
 import { TaskView } from './TaskView';
 import { TimerView } from './TimerView';
 import { TrendingView } from './TrendingView';
+import { NewsView } from './NewsView';
 import { CalendarView } from './CalendarView';
 import { ArtifactsView } from './ArtifactsView';
 import { useIsMac } from './platform';
 
-type View = 'slack' | 'clickup' | 'tasks' | 'timer' | 'github' | 'calendar' | 'artifacts';
+type View = 'slack' | 'clickup' | 'tasks' | 'timer' | 'github' | 'news' | 'calendar' | 'artifacts';
 const NO_REAUTH: ReauthState = { inbox: false, slack: false };
 const SLACK_SOURCES: NotifSource[] = ['slack'];
 const CLICKUP_SOURCES: NotifSource[] = ['clickup_mention', 'clickup_assigned'];
-const VIEWS: View[] = ['slack', 'clickup', 'tasks', 'timer', 'github', 'calendar', 'artifacts'];
+const VIEWS: View[] = ['slack', 'clickup', 'tasks', 'timer', 'github', 'news', 'calendar', 'artifacts'];
 
 /** A source that is not delivering — its tab gets a marker so it is visible from any tab. */
 const broken = (s: SourceStatus | undefined) => s !== undefined && s.state !== 'ok' && s.state !== 'pending';
@@ -212,6 +213,7 @@ export function App() {
           {tab('timer', 'timer', 0, false, clock.rang ? 'rang' : clock.stopwatch || clock.countdown ? 'on' : null)}
           {tab('calendar', 'calendar', meetingCount)}
           {tab('github', 'trend', 0)}
+          {tab('news', 'news', 0)}
           {tab('artifacts', 'artifacts', 0)}
         </div>
         <div className="pulse-head-actions">
@@ -265,6 +267,13 @@ export function App() {
           <TimerView />
         ) : view === 'github' ? (
           <TrendingView />
+        ) : view === 'news' ? (
+          <NewsView
+            onOpenSettings={() => {
+              setShowSearch(false);
+              setShowSettings(true);
+            }}
+          />
         ) : view === 'calendar' ? (
           <CalendarView state={calendar} onState={setCalendar} />
         ) : view === 'artifacts' ? (
