@@ -1,9 +1,9 @@
 /**
  * The feed for one tab. The Slack tab passes a single source and renders a flat
- * list (no section label); the ClickUp tab passes both ClickUp sources and gets
- * a labelled "// mentions" / "// assigned" split.
+ * list; the ClickUp tab passes both ClickUp sources and gets ONE list too,
+ * mentions and assigned tasks together, newest first.
  *
- * Every section leads with that source's STATUS. An empty list on its own is
+ * The list leads with each source's STATUS. An empty list on its own is
  * ambiguous — "nobody wrote to you" and "this was never connected" look the
  * same — so "— nothing —" is only ever shown for a source that is actually
  * connected and working. Anything else says what is wrong and offers the fix.
@@ -43,24 +43,19 @@ export function Feed({
   status: AppStatus | null;
   onConnect: () => void;
 }) {
-  const labelled = sources.length > 1;
+  const rows = items.filter((n) => sources.includes(n.source)).sort((a, b) => b.tsMs - a.tsMs);
+  const states = sources.map((source) => ({ source, state: status?.[SECTION[source].status] ?? null }));
+  const allOk = states.every(({ state }) => state?.state === 'ok');
+  const empty = sources.length === 1 ? SECTION[sources[0]].empty : 'no mentions or assigned tasks';
   return (
     <div className="pulse-feed">
-      {sources.map((source) => {
-        const { label, empty, status: key } = SECTION[source];
-        const rows = items.filter((n) => n.source === source);
-        const state = status?.[key] ?? null;
-        return (
-          <section key={source} className="pulse-section">
-            {labelled && <h3 className="pulse-section__title">{label}</h3>}
-            {state && <StatusLine status={state} onConnect={onConnect} />}
-            {rows.map((item) => (
-              <NotifItem key={item.id} item={item} />
-            ))}
-            {rows.length === 0 && state?.state === 'ok' && <EmptyState message={empty} />}
-          </section>
-        );
-      })}
+      <section className="pulse-section">
+        {states.map(({ source, state }) => state && <StatusLine key={source} status={state} onConnect={onConnect} />)}
+        {rows.map((item) => (
+          <NotifItem key={item.id} item={item} />
+        ))}
+        {rows.length === 0 && allOk && <EmptyState message={empty} />}
+      </section>
     </div>
   );
 }
