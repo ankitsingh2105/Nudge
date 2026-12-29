@@ -1,6 +1,7 @@
 /**
  * Artifacts: the user's own list of links — a title and an address each — kept
- * on this Mac and opened in the browser with one click. Nothing is fetched.
+ * on this Mac and opened with one click (claude.ai pages in the Claude app,
+ * the rest in the browser). Nothing is fetched.
  */
 import { useEffect, useState } from 'react';
 import type { Artifact } from '../../shared/types';

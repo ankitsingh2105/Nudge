@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addArtifact, editArtifact, linkHost, normalizeLink } from '../src/shared/artifact-core';
+import { addArtifact, claudeAppLink, editArtifact, linkHost, normalizeLink } from '../src/shared/artifact-core';
 import type { Artifact } from '../src/shared/types';
 
 describe('normalizeLink', () => {
@@ -48,5 +48,22 @@ describe('artifact list', () => {
   test('linkHost gives the site without www', () => {
     expect(linkHost('https://www.github.com/a/b')).toBe('github.com');
     expect(linkHost('garbage')).toBe('');
+  });
+});
+
+describe('claudeAppLink', () => {
+  test('a claude.ai page becomes the same page in the Claude app', () => {
+    expect(claudeAppLink('https://claude.ai/artifact/5hXx')).toBe('claude://claude.ai/artifact/5hXx');
+    expect(claudeAppLink('https://claude.ai/chat/0d7c1f9e-1111-4222-9333-444455556666')).toBe(
+      'claude://claude.ai/chat/0d7c1f9e-1111-4222-9333-444455556666',
+    );
+    expect(claudeAppLink('https://claude.ai/code/session_01abc?x=1')).toBe('claude://claude.ai/code/session_01abc?x=1');
+  });
+
+  test('other sites, and look-alikes, stay in the browser', () => {
+    expect(claudeAppLink('https://github.com/a/b')).toBeNull();
+    expect(claudeAppLink('https://claude.ai.evil.com/chat/x')).toBeNull();
+    expect(claudeAppLink('http://claude.ai/chat/x')).toBeNull();
+    expect(claudeAppLink('not a link')).toBeNull();
   });
 });

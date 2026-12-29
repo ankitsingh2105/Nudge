@@ -44,3 +44,18 @@ export function editArtifact(list: Artifact[], id: string, title: string, link: 
   if (url === null) return null;
   return list.map((a) => (a.id === id ? { ...a, title: title.trim() || linkHost(url), url } : a));
 }
+
+/**
+ * A claude.ai link → the same page as a claude:// link, which the Claude
+ * desktop app opens itself (chat, project, artifact, Code session) instead of
+ * the browser. Anything that is not https://claude.ai → null.
+ */
+export function claudeAppLink(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || u.hostname !== 'claude.ai' || u.username || u.password) return null;
+    return `claude://claude.ai${u.pathname}${u.search}`;
+  } catch {
+    return null;
+  }
+}
