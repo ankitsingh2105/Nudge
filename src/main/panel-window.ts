@@ -78,9 +78,9 @@ export function togglePanel(force = false): void {
     } else {
       if (!force && panelJustHid()) return;
       positionNextToWidget();
-      joinCurrentSpace();
       if (process.platform === 'win32' && panel.isMinimized()) panel.restore();
-      panel.show();
+      const p = panel;
+      showOnCurrentSpace(() => p.show());
       markShown();
       panel.focus();
       keepWidgetAbove();
@@ -189,19 +189,24 @@ export function showPanelOn(view: string): void {
 }
 
 /**
- * Re-join the panel to the CURRENT Space every time it is shown (macOS).
+ * Show the panel on the CURRENT Space (macOS).
  *
- * Setting the flag it already has does nothing, and macOS can leave the panel
- * on no Space at all (seen after a full-screen app's Space it was shown on
- * went away): it "opens" and is drawn nowhere, while the badge still shows.
- * Clearing the flag and setting it again makes macOS place the window afresh.
+ * macOS can leave the panel on no Space at all (seen after a full-screen app's
+ * Space it was shown on went away): it "opens" and is drawn nowhere, while the
+ * badge still shows. Re-setting the all-Spaces flag on the HIDDEN window does
+ * not fix that; there is no Space for it to start from. So the flag is turned
+ * off, the window shown (macOS then puts it on the Space you are looking at),
+ * and the flag turned back on, so it follows you to other Spaces.
  * skipTransformProcessType: turning it off must not give Nudge a Dock icon.
  */
-function joinCurrentSpace(): void {
-  if (process.platform === 'win32') return;
+function showOnCurrentSpace(show: () => void): void {
   const p = getPanel();
-  if (p === null) return;
+  if (process.platform === 'win32' || p === null) {
+    show();
+    return;
+  }
   p.setVisibleOnAllWorkspaces(false, { skipTransformProcessType: true });
+  show();
   p.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
 }
 
@@ -316,13 +321,13 @@ export function createPanelWindow(inactive = false): BrowserWindow {
   const reveal = (): void => {
     if (panel === null || panel.isDestroyed() || panel.isVisible()) return;
     positionNextToWidget();
-    joinCurrentSpace();
+    const p = panel;
     if (inactive) {
-      panel.showInactive();
+      showOnCurrentSpace(() => p.showInactive());
       markShown();
       return;
     }
-    panel.show();
+    showOnCurrentSpace(() => p.show());
     markShown();
     panel.focus();
     keepWidgetAbove();
