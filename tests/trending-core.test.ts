@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import {
   MAX_DAYS,
   REFRESH_MS,
-  TOP_N,
+  GITHUB_TOP_N,
   dayKey,
   dayLabel,
   isStale,
@@ -32,17 +32,24 @@ const day = (key: string, fetchedAt: number, repos: TrendingRepo[] = [repo(1)]):
 });
 
 describe('parseTrending', () => {
-  test('reads the top five repos of the real page, in page order', () => {
+  test('reads the repos of the real page, in page order', () => {
     const repos = parseTrending(PAGE);
-    expect(repos).toHaveLength(TOP_N);
-    expect(repos.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5]);
-    expect(repos.map((r) => r.fullName)).toEqual([
+    expect(repos).toHaveLength(6);
+    expect(repos.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(repos.slice(0, 5).map((r) => r.fullName)).toEqual([
       'NVIDIA/NOCA',
       'google/GNM',
       'deepseek-ai/3FS',
       'google/skills',
       'sickn33/agentic-awesome-skills',
     ]);
+  });
+
+  test('keeps the top ten repos of a longer page', () => {
+    const repos = parseTrending(PAGE + PAGE);
+    expect(GITHUB_TOP_N).toBe(10);
+    expect(repos).toHaveLength(GITHUB_TOP_N);
+    expect(repos.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
   test('reads every field of a repo', () => {

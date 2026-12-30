@@ -1,7 +1,7 @@
 /**
  * Trending lists: GitHub's daily trending repos and Hugging Face's trending
- * models. Both are public (no account, no token), and each keeps one top-five
- * snapshot per calendar day in its own file.
+ * models. Both are public (no account, no token), and each keeps one top-N
+ * snapshot (ten repos, five models) per calendar day in its own file.
  *
  * History only exists from the first day this ran — neither site publishes past
  * lists. Today's snapshot is re-read every few hours so the saved day ends

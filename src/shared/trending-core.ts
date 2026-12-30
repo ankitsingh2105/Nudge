@@ -8,8 +8,10 @@
  */
 import type { TrendingDay, TrendingRepo } from './types';
 
-/** How many repos a day keeps. */
-export const TOP_N = 5;
+/** How many GitHub repos a day keeps. */
+export const GITHUB_TOP_N = 10;
+/** How many Hugging Face models a day keeps. */
+export const HF_TOP_N = 5;
 /** Days of history kept on disk (about four months). */
 export const MAX_DAYS = 120;
 /** Today's list is re-read this often, so the saved day ends close to the final ranking. */
@@ -36,14 +38,14 @@ function toCount(text: string | undefined): number {
 }
 
 /**
- * The first TOP_N repos on a github.com/trending page, in page order. Each repo
+ * The first GITHUB_TOP_N repos on a github.com/trending page, in page order. Each repo
  * is an `<article>` whose `<h2>` links to `/owner/name`; a block without that
  * link is skipped. An unrecognised page gives an empty list.
  */
 export function parseTrending(html: string): TrendingRepo[] {
   const repos: TrendingRepo[] = [];
   for (const chunk of html.split(/<article\b/i).slice(1)) {
-    if (repos.length === TOP_N) break;
+    if (repos.length === GITHUB_TOP_N) break;
     const end = chunk.search(/<\/article>/i);
     const block = end === -1 ? chunk : chunk.slice(0, end);
 
@@ -71,7 +73,7 @@ export function parseTrending(html: string): TrendingRepo[] {
 }
 
 /**
- * The first TOP_N entries of Hugging Face's trending answer
+ * The first HF_TOP_N entries of Hugging Face's trending answer
  * (`/api/trending?type=model`): `{ recentlyTrending: [{ repoType, repoData }] }`.
  * A model has no stars or language, so likes fill `stars` and the task it does
  * (e.g. `text-generation`) fills `language`. An unrecognised answer gives an
@@ -82,7 +84,7 @@ export function parseHfTrending(body: unknown): TrendingRepo[] {
   if (!Array.isArray(list)) return [];
   const repos: TrendingRepo[] = [];
   for (const entry of list) {
-    if (repos.length === TOP_N) break;
+    if (repos.length === HF_TOP_N) break;
     const data = (entry as { repoData?: Record<string, unknown> } | null)?.repoData;
     const id = typeof data?.id === 'string' ? data.id.trim() : '';
     if (data === undefined || id === '') continue;

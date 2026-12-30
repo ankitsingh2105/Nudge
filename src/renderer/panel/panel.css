@@ -1375,17 +1375,18 @@ html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar-thumb {
 
 /* Smart search */
 .pulse-search {
-  padding: 12px 14px 20px;
+  padding: 14px 10px 24px;
 }
 .pulse-search__input {
   width: 100%;
   box-sizing: border-box;
-  padding: 9px 11px;
+  min-height: 46px;
+  padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--panel);
   color: var(--fg);
-  font: 13px/1.3 var(--mono);
+  font: 15.5px/1.35 var(--mono);
   outline: none;
 }
 .pulse-search__input:focus {
@@ -1393,31 +1394,51 @@ html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar-thumb {
 }
 .pulse-search__status,
 .pulse-search__read {
-  margin: 8px 2px;
+  margin: 10px 4px;
   color: var(--muted);
-  font: 11px/1.4 var(--mono);
+  font: 12.5px/1.45 var(--mono);
 }
 .pulse-search__examples {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 10px;
+  margin-top: 14px;
+}
+.pulse-search__examples .pulse-ilnk {
+  font-size: 13.5px;
 }
 .pulse-search__date {
-  margin: 10px 2px 0;
+  margin: 14px 4px 2px;
   color: var(--muted);
-  font: 10px/1 var(--mono);
+  font: 12px/1 var(--mono);
   text-transform: lowercase;
+}
+/* Result rows: bigger than the feed's, so a long list is easy to scan. */
+.pulse-search__hit .pulse-item {
+  padding: 10px 12px 11px;
+  font-size: 14px;
+}
+.pulse-search__hit .pulse-item__when,
+.pulse-search__hit .pulse-item__ctx {
+  font-size: 12.5px;
+}
+.pulse-search__hit .pulse-item__preview {
+  margin-top: 5px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pulse-search__hit .pulse-ilnk {
+  font-size: 12.5px;
 }
 
 .pulse-search__answer {
-  margin: 10px 0 4px;
-  padding: 10px 12px;
+  margin: 12px 0 6px;
+  padding: 12px 14px;
   border: 1px solid var(--green);
-  border-radius: 8px;
+  border-radius: 10px;
   color: var(--fg);
-  font: 13px/1.5 var(--mono);
+  font: 14.5px/1.55 var(--mono);
   white-space: pre-wrap;
 }
 .pulse-search__answer.is-error {

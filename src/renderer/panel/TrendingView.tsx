@@ -1,6 +1,6 @@
 /**
- * Trending: the top five of the day from GitHub (repositories) or Hugging Face
- * (models), with a switch between the two and a toggle per saved day.
+ * Trending: the top of the day from GitHub (ten repositories) or Hugging Face
+ * (five models), with a switch between the two and a toggle per saved day.
  *
  * Neither site keeps a history of its trending list, so the days on offer are
  * the ones Pulse was running on — the list grows by one each day from first use.
@@ -13,7 +13,7 @@ import { dayLabel } from '../../shared/trending-core';
 const count = (n: number) => n.toLocaleString('en-US');
 
 const SOURCE: Record<TrendingSource, { tab: string; title: string; site: string; things: string }> = {
-  github: { tab: 'github', title: 'github trending · top 5 per day', site: 'GitHub', things: 'repositories' },
+  github: { tab: 'github', title: 'github trending · top 10 repos per day', site: 'GitHub', things: 'repositories' },
   huggingface: { tab: 'hugging face', title: 'hugging face trending · top 5 models per day', site: 'Hugging Face', things: 'models' },
 };
 
