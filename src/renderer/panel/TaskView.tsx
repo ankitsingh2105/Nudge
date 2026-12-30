@@ -12,6 +12,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { Task, TaskEdit } from '../../shared/types';
+import { TimePicker } from './TimePicker';
 
 const DURATIONS = [
   { label: '30m', ms: 30 * 60_000 },
@@ -135,12 +136,10 @@ function TaskEditForm({
                 in {presetLabel(min)}
               </button>
             ))}
-            <input
-              className="pulse-task-add__time"
-              type="time"
+            <TimePicker
               title="…or at a clock time"
               value={shownTime}
-              onChange={(e) => setWhen(e.target.value === '' ? { kind: 'none' } : { kind: 'at', hhmm: e.target.value })}
+              onChange={(v) => setWhen(v === '' ? { kind: 'none' } : { kind: 'at', hhmm: v })}
             />
           </div>
           <div className="pulse-when__echo">
@@ -257,13 +256,11 @@ export function TaskView() {
             in {presetLabel(min)}
           </button>
         ))}
-        <input
-          className="pulse-task-add__time"
-          type="time"
+        <TimePicker
           title="…or at a clock time"
           value={time}
-          onChange={(e) => {
-            setTime(e.target.value);
+          onChange={(v) => {
+            setTime(v);
             setInMin(null);
           }}
         />

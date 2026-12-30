@@ -7,6 +7,7 @@ import { ALERT_KINDS } from '../../shared/widget-says';
 import { cleanNewsTimes, MAX_NEWS_TIMES } from '../../shared/news-core';
 import { POLL_SECONDS_FLOOR } from '../../shared/config';
 import { useIsMac } from './platform';
+import { TimePicker } from './TimePicker';
 import { asColor, COLOR_NAMES, COLORS, type ColorName } from '../../shared/colors';
 
 function Swatches({ value, onPick }: { value: ColorName; onPick: (c: ColorName) => void }) {
@@ -53,11 +54,9 @@ function NewsTimes({ times, onChange }: { times: string[]; onChange: (times: str
     <span className="pulse-news-times">
       {draft.map((t, i) => (
         <span key={i}>
-          <input
-            type="time"
+          <TimePicker
             value={t}
-            onChange={(e) => setDraft(draft.map((d, j) => (j === i ? e.target.value : d)))}
-            onBlur={() => save(draft)}
+            onChange={(v) => (v === '' ? save(draft.filter((_, j) => j !== i)) : save(draft.map((d, j) => (j === i ? v : d))))}
           />
           <button type="button" className="pulse-ilnk" aria-label={`remove ${t}`} onClick={() => save(draft.filter((_, j) => j !== i))}>
             {' '}×

@@ -219,7 +219,7 @@ export function App() {
         <div className="pulse-head-actions">
           <button
             type="button"
-            className={`pulse-gear ${showSearch ? 'is-on' : ''}`}
+            className={`pulse-gear pulse-gear--search ${showSearch ? 'is-on' : ''}`}
             aria-label="Search"
             title={`Search everything — ${isMac ? '⌘F' : 'Ctrl+F'}`}
             onClick={() => {
@@ -227,7 +227,10 @@ export function App() {
               setShowSettings(false);
             }}
           >
-            ⌕
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">
+              <circle cx="6.8" cy="6.8" r="4.8" fill="none" stroke="currentColor" strokeWidth="1.7" />
+              <path d="M10.4 10.4 14.2 14.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+            </svg>
           </button>
           <button type="button" className="pulse-theme" aria-label="Toggle theme" title="Toggle light/dark" onClick={toggleTheme}>
             ◐

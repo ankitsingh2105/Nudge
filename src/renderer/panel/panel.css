@@ -142,6 +142,16 @@ html[data-platform='win32'] .pulse-titlebar {
   color: var(--fg);
   background: var(--sel);
 }
+/* The search button draws its own magnifier, sized to sit level with ◐ and ⚙. */
+.pulse-gear--search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 5px;
+}
+.pulse-gear--search svg {
+  display: block;
+}
 
 .pulse-body {
   flex: 1;
@@ -1375,18 +1385,17 @@ html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar-thumb {
 
 /* Smart search */
 .pulse-search {
-  padding: 14px 10px 24px;
+  padding: 12px 14px 20px;
 }
 .pulse-search__input {
   width: 100%;
   box-sizing: border-box;
-  min-height: 46px;
-  padding: 12px 14px;
+  padding: 9px 11px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--panel);
   color: var(--fg);
-  font: 15.5px/1.35 var(--mono);
+  font: 13px/1.3 var(--mono);
   outline: none;
 }
 .pulse-search__input:focus {
@@ -1394,51 +1403,31 @@ html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar-thumb {
 }
 .pulse-search__status,
 .pulse-search__read {
-  margin: 10px 4px;
+  margin: 8px 2px;
   color: var(--muted);
-  font: 12.5px/1.45 var(--mono);
+  font: 11px/1.4 var(--mono);
 }
 .pulse-search__examples {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  margin-top: 14px;
-}
-.pulse-search__examples .pulse-ilnk {
-  font-size: 13.5px;
+  gap: 6px;
+  margin-top: 10px;
 }
 .pulse-search__date {
-  margin: 14px 4px 2px;
+  margin: 10px 2px 0;
   color: var(--muted);
-  font: 12px/1 var(--mono);
+  font: 10px/1 var(--mono);
   text-transform: lowercase;
-}
-/* Result rows: bigger than the feed's, so a long list is easy to scan. */
-.pulse-search__hit .pulse-item {
-  padding: 10px 12px 11px;
-  font-size: 14px;
-}
-.pulse-search__hit .pulse-item__when,
-.pulse-search__hit .pulse-item__ctx {
-  font-size: 12.5px;
-}
-.pulse-search__hit .pulse-item__preview {
-  margin-top: 5px;
-  font-size: 14px;
-  line-height: 1.55;
-}
-.pulse-search__hit .pulse-ilnk {
-  font-size: 12.5px;
 }
 
 .pulse-search__answer {
-  margin: 12px 0 6px;
-  padding: 12px 14px;
+  margin: 10px 0 4px;
+  padding: 10px 12px;
   border: 1px solid var(--green);
-  border-radius: 10px;
+  border-radius: 8px;
   color: var(--fg);
-  font: 14.5px/1.55 var(--mono);
+  font: 13px/1.5 var(--mono);
   white-space: pre-wrap;
 }
 .pulse-search__answer.is-error {
@@ -1537,4 +1526,95 @@ html[data-platform='win32'] .pulse-reply__box::-webkit-scrollbar-thumb {
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--fg);
+}
+
+/* Clock-time picker (TimePicker.tsx): the panel's own look, not the native time wheel. */
+.pulse-tp {
+  position: relative;
+  display: inline-flex;
+}
+.pulse-tp__btn {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--muted);
+  font: 500 11px/1 var(--mono);
+  padding: 6px 8px;
+  min-width: 64px;
+  cursor: pointer;
+}
+.pulse-tp__btn:hover {
+  color: var(--fg);
+}
+.pulse-tp__btn.is-on {
+  border-color: var(--green);
+  color: var(--green);
+}
+.pulse-tp__pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 236px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.pulse-tp__label {
+  color: var(--faint);
+  font: 10.5px/1 var(--mono);
+  margin-top: 2px;
+}
+.pulse-tp__grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+.pulse-tp__cell {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--fg);
+  font: 500 11.5px/1 var(--mono);
+  padding: 7px 0;
+  cursor: pointer;
+}
+.pulse-tp__cell:hover {
+  background: var(--sel);
+}
+.pulse-tp__cell.is-on {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green);
+}
+.pulse-tp__foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.pulse-tp__foot .pulse-tp__cell {
+  padding: 7px 10px;
+}
+.pulse-tp__spacer {
+  flex: 1;
+}
+.pulse-tp__text {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: 500 11px/1 var(--mono);
+  padding: 6px 4px;
+  cursor: pointer;
+}
+.pulse-tp__text:hover {
+  color: var(--fg);
+}
+.pulse-tp__done {
+  color: var(--green);
 }
