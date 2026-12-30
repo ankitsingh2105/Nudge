@@ -1,6 +1,6 @@
 # Nudge
 
-**A little bot on your Mac that tells you what needs you.**
+**A little bot on your computer that tells you what needs you.**
 
 Nudge lives in your menu bar and on the edge of your screen. When a Slack
 message, a ClickUp mention, a meeting or a task needs you, the bot hops,
@@ -22,17 +22,18 @@ rings and says so — one click takes you straight there.
 
 <sub>Screenshots use made-up demo data (`--demo`), except the trending list, which is the real public one. Demo narration voice: ElevenLabs.</sub>
 
-Everything runs on your own Mac. Your tokens, tasks and calendar sign-in are
-stored in `~/Library/Application Support/pulse-desktop/`, never in this folder,
+Everything runs on your own computer. Your tokens, tasks and calendar sign-in are
+stored in `~/Library/Application Support/pulse-desktop/` (Mac) or
+`%APPDATA%\pulse-desktop\` (Windows), never in this folder,
 so sharing the code shares none of them.
 
 ## Features
 
-**Smart search** (⌕ or ⌘F)
+**Smart search** (⌕, ⌘F, or Ctrl+F on Windows)
 - Ask in plain words: "what did Maya say about the 1:1s"
 - A name narrows to that person; the rest is matched by meaning, not keywords
 - Searches everything Nudge has kept, plus a one-time 6-month backfill of Slack and ClickUp — not just the 14-day feed
-- Runs fully on your Mac with a small bundled model (all-MiniLM-L6-v2); nothing is sent anywhere
+- Runs fully on your computer with a small bundled model (all-MiniLM-L6-v2); nothing is sent anywhere
 - Optional written answer above the results ("Maya said that …" or "no message found …"): add your own Anthropic, Gemini or OpenAI key in settings. Off by default; when on, each search sends the question and its top matches to that provider
 
 **Slack**
@@ -73,12 +74,14 @@ so sharing the code shares none of them.
 - Drag it to any edge; choose its colour and the theme colour in settings
 
 **Everything else**
-- Lives in the menu bar; ⌥⌘P opens it from anywhere
+- Lives in the menu bar (system tray on Windows); ⌥⌘P (Ctrl+Alt+P on Windows) opens it from anywhere
 - Light and dark theme
-- Mac notifications and sounds, each can be turned off
-- Runs only on your Mac: your tokens and data never leave it
+- System notifications and sounds, each can be turned off
+- Runs only on your computer: your tokens and data never leave it
 
-## Build and install
+## Build and install (macOS)
+
+For Windows, see [Windows](#windows) below.
 
 Needs macOS 14 or later and Node 20 or later (`node -v`).
 
