@@ -188,10 +188,21 @@ export function showPanelOn(view: string): void {
   showPanel();
 }
 
-/** Re-join the panel to the CURRENT Space every time it is shown (macOS). */
+/**
+ * Re-join the panel to the CURRENT Space every time it is shown (macOS).
+ *
+ * Setting the flag it already has does nothing, and macOS can leave the panel
+ * on no Space at all (seen after a full-screen app's Space it was shown on
+ * went away): it "opens" and is drawn nowhere, while the badge still shows.
+ * Clearing the flag and setting it again makes macOS place the window afresh.
+ * skipTransformProcessType: turning it off must not give Nudge a Dock icon.
+ */
 function joinCurrentSpace(): void {
   if (process.platform === 'win32') return;
-  getPanel()?.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  const p = getPanel();
+  if (p === null) return;
+  p.setVisibleOnAllWorkspaces(false, { skipTransformProcessType: true });
+  p.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
 }
 
 function markShown(): void {
